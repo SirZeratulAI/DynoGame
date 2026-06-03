@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Найди Динозавра: Интерактив 🦖</title>
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --secondary: #FF6584;
+            --accent: #43D9AD;
+            --gold: #FFD700;
+            --glass-bg: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 255, 255, 0.25);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            --neumorph-light: rgba(255, 255, 255, 0.45);
+            --neumorph-dark: rgba(0, 0, 0, 0.25);
+            --font-main: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: var(--font-main);
+            min-height: 100vh;
+            overflow: hidden;
+            background: #0f0c29;
+            position: relative;
+            color: #333;
+        }
+
+        .bg-animated {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -2;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            animation: bgShift 20s ease infinite;
+        }
+
+        @keyframes bgShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .bg-blobs {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.5;
+            animation: float 15s infinite ease-in-out;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+        }
+
+        .blob:nth-child(2) {
+            background: radial-gradient(circle, var(--secondary) 0%, transparent 70%);
+            animation-delay: -5s;
+            width: 50vw; height: 50vw;
+        }
+
+        .blob:nth-child(3) {
+            background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+            animation-delay: -10s;
+            width: 40vw; height: 40vw;
+        }
+
+        .blob-1 { width: 60vw; height: 60vw; top: -10%; left: -10%; animation-duration: 18s; }
+        .blob-2 { bottom: -10%; right: -10%; animation-duration: 22s; }
+        .blob-3 { bottom: 20%; left: 20%; animation-duration: 25s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(30px, -20px) scale(1.05); }
+            50% { transform: translate(-20px, 30px) scale(0.95); }
+            75% { transform: translate(20px, 20px) scale(1.02); }
+        }
+
+        .glass-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 20px;
+            width: 95%;
+            max-width: 500px;
+            box-shadow: 
+                var(--glass-shadow),
+                0 0 0 1px rgba(255,255,255,0.1) inset,
+                0 0 40px rgba(108, 99, 255, 0.15);
+            text-align: center;
+            max-height: 90vh;
+            overflow-y: auto;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .glass-panel:hover {
+            box-shadow: 
+                0 12px 48px rgba(0, 0, 0, 0.35),
+                0 0 0 1px rgba(255,255,255,0.15) inset,
+                0 0 60px rgba(108, 99, 255, 0.25);
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 22px;
+            font-size: 1.1em;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            color: var(--primary);
+            box-shadow: 
+                6px 6px 12px var(--neumorph-dark),
+                -6px -6px 12px var(--neumorph-light);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before { left: 100%; }
+
+        .btn:active {
+            transform: scale(0.96) translateY(2px);
+            box-shadow: 
+                3px 3px 6px var(--neumorph-dark),
+                -3px -3px 6px var(--neumorph-light);
+        }
+
+        .btn-primary {
+            background: linear-gradient(145deg, var(--primary), #5a52d5);
+            color: white;
+            box-shadow: 
+                6px 6px 15px rgba(108, 99, 255, 0.4),
+                -6px -6px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-gold {
+            background: linear-gradient(145deg, var(--gold), #e6c200);
+            color: #5c3a00;
+            box-shadow: 
+                6px 6px 15px rgba(255, 215, 0, 0.4),
+                -6px -6px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-accent {
+            background: linear-gradient(145deg, var(--accent), #3ac99e);
+            color: #064e3b;
+            box-shadow: 
+                6px 6px 15px rgba(67, 217, 173, 0.4),
+                -6px -6px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-hint {
+            background: linear-gradient(145deg, #FFA500, #e69500);
+            color: white;
+            box-shadow: 
+                6px 6px 15px rgba(255, 165, 0, 0.4),
+                -6px -6px 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .word-display {
+            font-size: 2.2em;
+            font-weight: 900;
+            margin: 10px 0;
+            min-height: 1.2em;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+
+        .syllable {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 8px;
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        .syl-1 { background: rgba(255, 101, 132, 0.2); color: #FF6584; animation-delay: 0.05s; }
+        .syl-2 { background: rgba(108, 99, 255, 0.2); color: var(--primary); animation-delay: 0.1s; }
+        .syl-3 { background: rgba(67, 217, 173, 0.2); color: var(--accent); animation-delay: 0.15s; }
+        .syl-4 { background: rgba(255, 215, 0, 0.2); color: #FFA500; animation-delay: 0.2s; }
+
+        @keyframes popIn {
+            0% { transform: scale(0) rotate(-10deg); opacity: 0; }
+            50% { transform: scale(1.3) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .dino-img {
+            width: 140px;
+            height: 140px;
+            object-fit: contain;
+            margin: 5px auto;
+            display: block;
+            animation: dinoIdle 3s ease-in-out infinite;
+        }
+
+        @keyframes dinoIdle {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-8px) rotate(-2deg); }
+            50% { transform: translateY(0) rotate(0deg); }
+            75% { transform: translateY(-5px) rotate(2deg); }
+        }
+
+        .dino-img.found {
+            animation: dinoCelebrate 1s ease;
+        }
+
+        @keyframes dinoCelebrate {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.2) rotate(-10deg); }
+            50% { transform: scale(1) rotate(10deg); }
+            75% { transform: scale(1.15) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .map-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .map-path {
+            position: absolute;
+            top: 50%; left: 5%; right: 5%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transform: translateY(-50%);
+            border-radius: 2px;
+        }
+
+        .map-node {
+            position: absolute;
+            width: 60px; height: 60px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .map-node:hover {
+            transform: translateY(-50%) scale(1.15);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+        }
+
+        .map-node.active {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: var(--gold);
+            transform: translateY(-50%) scale(1.35);
+            box-shadow: 0 0 35px var(--gold), 0 8px 30px rgba(255, 215, 0, 0.4);
+            animation: nodePulse 1.5s infinite;
+        }
+
+        .map-node.completed {
+            background: rgba(67, 217, 173, 0.3);
+            border-color: var(--accent);
+        }
+
+        @keyframes nodePulse {
+            0%, 100% { box-shadow: 0 0 25px var(--gold), 0 8px 30px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 45px var(--gold), 0 12px 40px rgba(255, 215, 0, 0.6); }
+        }
+
+        .player {
+            position: absolute;
+            width: 50px; height: 50px;
+            font-size: 2.5em;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+            top: 50%;
+            transform: translateY(-50%);
+            filter: drop-shadow(0 4px 15px rgba(0,0,0,0.4));
+        }
+
+        .player.moving {
+            animation: playerWalk 0.5s ease-in-out;
+        }
+
+        @keyframes playerWalk {
+            0%, 100% { transform: translateY(-50%) rotate(0deg); }
+            25% { transform: translateY(-65px) rotate(-8deg); }
+            75% { transform: translateY(-35px) rotate(8deg); }
+        }
+
+        .level2-zone {
+            position: relative;
+            height: 280px;
+            background: linear-gradient(135deg, rgba(108, 99, 255, 0.08), rgba(255, 101, 132, 0.08));
+            border-radius: 25px;
+            margin: 10px 0;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.3);
+            touch-action: none;
+            box-shadow: inset 0 0 30px rgba(0,0,0,0.1);
+        }
+
+        .level2-dino {
+            position: absolute;
+            font-size: 3em;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            animation: dinoBob 2s ease-in-out infinite;
+        }
+
+        .level2-dino:nth-child(even) { animation-delay: -1s; }
+
+        @keyframes dinoBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .level2-dino.found {
+            opacity: 0.4;
+            filter: grayscale(80%) blur(1px);
+            transform: scale(0.9);
+        }
+
+        .level2-dino.target {
+            animation: targetGlow 1.2s infinite;
+        }
+
+        @keyframes targetGlow {
+            0%, 100% { filter: drop-shadow(0 0 15px var(--gold)) scale(1); }
+            50% { filter: drop-shadow(0 0 30px var(--gold)) scale(1.15); }
+        }
+
+        .level2-player {
+            position: absolute;
+            width: 65px; height: 65px;
+            cursor: grab;
+            user-select: none;
+            z-index: 100;
+            transition: transform 0.15s ease;
+            filter: drop-shadow(0 6px 20px rgba(0,0,0,0.4));
+        }
+
+        .level2-player img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 4px solid var(--gold);
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .level2-player:active {
+            cursor: grabbing;
+            transform: scale(1.25);
+        }
+
+        .level2-player.dragging {
+            opacity: 0.9;
+            filter: drop-shadow(0 8px 30px rgba(255, 215, 0, 0.6));
+            z-index: 200;
+        }
+
+        .level3-road {
+            position: relative;
+            height: 180px;
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 25px;
+            margin: 10px 0;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.2);
+            box-shadow: inset 0 0 40px rgba(0,0,0,0.3);
+        }
+
+        .road-surface {
+            position: absolute;
+            bottom: 40px; left: 0; right: 0;
+            height: 60px;
+            background: linear-gradient(180deg, #334155, #1e293b);
+            border-top: 3px solid rgba(255,255,255,0.6);
+            border-bottom: 3px solid rgba(255,255,255,0.6);
+        }
+
+        .road-line {
+            position: absolute;
+            bottom: 68px; left: 0; right: 0;
+            height: 4px;
+            background: repeating-linear-gradient(90deg, #fff 0, #fff 20px, transparent 20px, transparent 40px);
+            animation: roadMove 0.8s linear infinite;
+        }
+
+        @keyframes roadMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+
+        .level3-car {
+            position: absolute;
+            bottom: 50px; left: 50px;
+            font-size: 4em;
+            transition: all 0.5s ease;
+            z-index: 10;
+            filter: drop-shadow(0 6px 20px rgba(0,0,0,0.5));
+            animation: carBounce 2s ease-in-out infinite;
+        }
+
+        @keyframes carBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .level3-stop {
+            position: absolute;
+            bottom: 80px;
+            font-size: 3em;
+            opacity: 0.5;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .level3-stop.active {
+            opacity: 1;
+            transform: scale(1.4);
+            filter: drop-shadow(0 0 25px var(--gold));
+            animation: stopPulse 1.5s infinite;
+        }
+
+        @keyframes stopPulse {
+            0%, 100% { transform: scale(1.4); }
+            50% { transform: scale(1.55); }
+        }
+
+        .level3-stop.reached {
+            opacity: 0.25;
+            transform: scale(0.85);
+        }
+
+        .stop-sign {
+            position: absolute;
+            bottom: 135px;
+            background: linear-gradient(145deg, #e53e3e, #c53030);
+            color: white;
+            padding: 6px 18px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 0.85em;
+            opacity: 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(229, 62, 62, 0.4);
+            animation: signBounce 0.5s ease;
+        }
+
+        @keyframes signBounce {
+            0% { transform: scale(0); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .stop-sign.show { opacity: 1; }
+
+        .car-broken {
+            animation: carCrash 0.6s ease;
+        }
+
+        @keyframes carCrash {
+            0% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-30px) rotate(-8deg); }
+            40% { transform: translateX(35px) rotate(10deg); }
+            60% { transform: translateX(-20px) rotate(-5deg); }
+            80% { transform: translateX(15px) rotate(3deg); }
+            100% { transform: translateX(0) rotate(0deg); }
+        }
+
+        .character-selection {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .character-card {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 25px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            min-width: 140px;
+            box-shadow: var(--glass-shadow);
+        }
+
+        .character-card:hover {
+            transform: translateY(-12px) scale(1.03);
+            box-shadow: 0 15px 45px rgba(0,0,0,0.35);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .character-card.selected {
+            border-color: var(--gold);
+            box-shadow: 0 0 35px var(--gold), 0 10px 40px rgba(255, 215, 0, 0.4);
+            animation: cardSelected 1s infinite;
+            background: rgba(255, 215, 0, 0.15);
+        }
+
+        @keyframes cardSelected {
+            0%, 100% { box-shadow: 0 0 25px var(--gold), 0 10px 40px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 45px var(--gold), 0 15px 50px rgba(255, 215, 0, 0.6); }
+        }
+
+        .character-avatar {
+            width: 110px; height: 110px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--primary);
+            margin-bottom: 10px;
+            box-shadow: 0 6px 25px rgba(108, 99, 255, 0.4);
+            transition: transform 0.3s ease;
+        }
+
+        .character-card:hover .character-avatar {
+            transform: scale(1.08);
+        }
+
+        .character-name {
+            font-size: 1.4em;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .rewards-panel {
+            position: absolute;
+            top: 15px; right: 15px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(20px);
+            padding: 10px 15px;
+            border-radius: 20px;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid rgba(255,255,255,0.3);
+            z-index: 100;
+        }
+
+        .reward-item {
+            font-size: 1.8em;
+            margin: 3px;
+            display: inline-block;
+            animation: rewardPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+        }
+
+        @keyframes rewardPop {
+            0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+            50% { transform: scale(1.4) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .achievement-popup {
+            position: fixed;
+            top: 20px; left: 50%;
+            transform: translateX(-50%) translateY(-120px);
+            background: linear-gradient(145deg, rgba(255,215,0,0.95), rgba(255,165,0,0.95));
+            backdrop-filter: blur(15px);
+            padding: 12px 28px;
+            border-radius: 50px;
+            box-shadow: 0 12px 40px rgba(255, 215, 0, 0.5);
+            z-index: 2000;
+            transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-weight: 800;
+            color: #5c3a00;
+            border: 2px solid rgba(255,255,255,0.4);
+            font-size: 0.95em;
+        }
+
+        .achievement-popup.show {
+            transform: translateX(-50%) translateY(0);
+            animation: toastBounce 0.6s ease;
+        }
+
+        @keyframes toastBounce {
+            0% { transform: translateX(-50%) translateY(-120px); }
+            50% { transform: translateX(-50%) translateY(10px); }
+            100% { transform: translateX(-50%) translateY(0); }
+        }
+
+        .diploma-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            z-index: 3000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            animation: modalFadeIn 0.4s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .diploma-modal.show { display: flex; }
+
+        .diploma-container {
+            background: linear-gradient(145deg, #fffef5, #fff9e5);
+            border-radius: 30px;
+            padding: 25px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            border: 8px solid var(--gold);
+            animation: diplomaSlide 0.5s ease;
+        }
+
+        @keyframes diplomaSlide {
+            from { transform: translateY(30px) scale(0.95); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .diploma-img {
+            width: 100%;
+            border-radius: 20px;
+            margin: 20px 0;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.25);
+            border: 4px solid white;
+        }
+
+        @media (max-width: 600px) {
+            .glass-panel {
+                padding: 15px;
+                border-radius: 25px;
+                width: 98%;
+                max-height: 95vh;
+            }
+            .btn {
+                padding: 12px 20px;
+                font-size: 1em;
+                margin: 3px;
+            }
+            .character-card {
+                min-width: 120px;
+                padding: 12px;
+            }
+            .character-avatar {
+                width: 90px; height: 90px;
+            }
+            .level2-zone {
+                height: 240px;
+            }
+            .level2-player {
+                width: 55px; height: 55px;
+            }
+            .dino-img {
+                width: 120px;
+                height: 120px;
+            }
+            .word-display {
+                font-size: 1.9em;
+            }
+        }
+
+        .screen { display: none; }
+        .screen.active { 
+            display: block; 
+            animation: screenEnter 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes screenEnter {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .drag-hint {
+            background: rgba(255, 215, 0, 0.25);
+            backdrop-filter: blur(10px);
+            color: #5c3a00;
+            padding: 10px 20px;
+            border-radius: 18px;
+            margin: 10px 0;
+            font-weight: 700;
+            font-size: 0.95em;
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            animation: hintPulse 2s infinite;
+        }
+
+        @keyframes hintPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 0 0 12px rgba(255, 215, 0, 0); }
+        }
+
+        .timer-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--primary), var(--secondary));
+            background-size: 200% 100%;
+            animation: timerShine 2s linear infinite;
+            transition: width 0.1s linear;
+            border-radius: 10px;
+        }
+
+        @keyframes timerShine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .timer-fill.danger {
+            background: linear-gradient(90deg, #ff4444, #ff6584, #ff4444);
+            animation: timerDanger 0.5s ease infinite;
+        }
+
+        @keyframes timerDanger {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .fuel-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: white;
+        }
+
+        .current-player {
+            position: absolute;
+            top: 15px; left: 15px;
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(15px);
+            padding: 8px 15px;
+            border-radius: 18px;
+            box-shadow: var(--glass-shadow);
+            border: 1px solid rgba(255,255,255,0.3);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: playerSlideIn 0.5s ease;
+        }
+
+        @keyframes playerSlideIn {
+            from { transform: translateX(-30px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .current-player-avatar {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--gold);
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .current-player-name {
+            font-weight: 800;
+            color: white;
+            font-size: 0.9em;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .knockout-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.98) 100%);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            animation: knockoutFade 0.4s ease;
+        }
+
+        @keyframes knockoutFade {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .knockout-overlay.show { display: flex; }
+
+        .knockout-text {
+            font-size: 3em;
+            margin-bottom: 20px;
+            animation: textShake 0.6s ease, fadeOut 2s 1.5s forwards;
+            text-shadow: 0 0 30px rgba(255, 101, 132, 0.8);
+        }
+
+        @keyframes textShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px) rotate(-2deg); }
+            40% { transform: translateX(8px) rotate(2deg); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        @keyframes fadeOut {
+            to { opacity: 0; transform: translateY(-20px); }
+        }
+
+        .stars {
+            font-size: 4em;
+            animation: starsRotate 1.5s linear infinite, starsFloat 2s ease-in-out infinite;
+        }
+
+        @keyframes starsRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes starsFloat {
+            0%, 100% { transform: rotate(0deg) translateY(0); }
+            50% { transform: rotate(180deg) translateY(-15px); }
+        }
+
+        h1 {
+            font-size: clamp(1.6em, 5vw, 2.5em);
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: none;
+            animation: titleGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.2); }
+        }
+
+        p {
+            font-size: clamp(0.95em, 3.5vw, 1.1em);
+            line-height: 1.5;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 15px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .controls-hint {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            padding: 10px 15px;
+            border-radius: 15px;
+            margin: 10px 0;
+            font-size: 0.9em;
+            color: rgba(255,255,255,0.9);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .arrow-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 65px);
+            grid-template-rows: repeat(2, 65px);
+            gap: 8px;
+            justify-content: center;
+            margin: 12px auto;
+            max-width: 215px;
+        }
+
+        .arrow-key {
+            width: 65px; height: 65px;
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            border: none;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 
+                8px 8px 18px var(--neumorph-dark),
+                -8px -8px 18px var(--neumorph-light);
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        .arrow-key:active {
+            transform: scale(0.92) translateY(3px);
+            box-shadow: 
+                4px 4px 10px var(--neumorph-dark),
+                -4px -4px 10px var(--neumorph-light);
+        }
+
+        .arrow-key.up { grid-column: 2; grid-row: 1; }
+        .arrow-key.left { grid-column: 1; grid-row: 2; }
+        .arrow-key.down { grid-column: 2; grid-row: 2; }
+        .arrow-key.right { grid-column: 3; grid-row: 2; }
+
+        .hint-description {
+            font-size: 1em;
+            color: rgba(255,255,255,0.95);
+            margin: 8px 0;
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 12px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-animated"></div>
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="map-container" id="mapContainer">
+        <div class="map-path"></div>
+        <div class="player" id="player">🧑</div>
+    </div>
+
+    <div class="current-player" id="currentPlayerDisplay" style="display:none;">
+        <img class="current-player-avatar" id="currentPlayerAvatar" src="" alt="Player">
+        <span class="current-player-name" id="currentPlayerName"></span>
+    </div>
+
+    <div class="rewards-panel" id="rewardsPanel" style="display:none;">
+        <div style="font-size:0.75em; margin-bottom:3px; font-weight:bold; color:white;">🏆</div>
+        <div id="rewardsList"></div>
+    </div>
+
+    <div class="achievement-popup" id="achievementPopup"></div>
+
+    <div class="knockout-overlay" id="knockoutScreen">
+        <div class="knockout-text">МАШИНА СЛОМАЛАСЬ!</div>
+        <div class="stars">⭐💫🌟✨</div>
+        <button class="btn btn-gold" onclick="retryLevel3()" style="margin-top: 25px;">🔄 Завести машину</button>
+    </div>
+
+    <div class="diploma-modal" id="diplomaModal">
+        <div class="diploma-container">
+            <h2 style="color: var(--primary); margin-bottom: 8px; font-size: 1.8em;">🎓 ГРАМОТА!</h2>
+            <img id="diplomaImg" class="diploma-img" src="" alt="Diploma">
+            <button class="btn btn-gold" onclick="downloadDiploma()">💾 Сохранить</button>
+            <button class="btn btn-accent" onclick="closeDiploma()">Продолжить</button>
+        </div>
+    </div>
+
+    <div class="glass-panel">
+        
+        <div class="screen active" id="characterScreen">
+            <h1>✨ Выбор героя</h1>
+            <p style="margin: 12px 0;">Кто будет искать динозавров?</p>
+            
+            <div class="character-selection">
+                <div class="character-card" onclick="selectCharacter('vladik')" id="card-vladik">
+                    <img class="character-avatar" src="https://s10.iimage.su/s/01/th_giBoV0yxhhVYwS55C7uYuGXndgy0RPNeRDzhLnCnA.png" alt="Владик">
+                    <div class="character-name">Владик</div>
+                </div>
+                
+                <div class="character-card" onclick="selectCharacter('sviatik')" id="card-sviatik">
+                    <img class="character-avatar" src="https://s10.iimage.su/s/01/th_gtX2XQcxjFIs2q9c6ZWZKdmXiLMZ7oDO9kFRX5zjU.png" alt="Святик">
+                    <div class="character-name">Святик</div>
+                </div>
+            </div>
+            
+            <button class="btn btn-gold" onclick="goToLevels()" id="startBtn" style="display:none; margin-top: 20px;">
+                Играть за <span id="selectedName"></span> 🚀
+            </button>
+        </div>
+
+        <div class="screen" id="startScreen">
+            <h1>🦖 Найди Динозавра! 🦕</h1>
+            <p>Выбирайте уровень!</p>
+            <button class="btn btn-primary" onclick="startLevel(1)">🌱 Уровень 1: Чтение</button>
+            <button class="btn btn-accent" onclick="startLevel(2)">👆 Уровень 2: Перетащи</button>
+            <button class="btn btn-gold" onclick="startLevel(3)">🚗 Уровень 3: Поездка</button>
+            <button class="btn" onclick="showScreen('characterScreen')" style="margin-top: 10px; background: rgba(255,255,255,0.2); color: white;">🔄 Сменить героя</button>
+        </div>
+
+        <div class="screen" id="level1Screen">
+            <div class="timer-bar"><div class="timer-fill" id="timer1"></div></div>
+            <img id="dinoImg1" class="dino-img" src="" alt="Dino">
+            <div class="word-display" id="word1">?</div>
+            <div class="hint-description" id="hintDesc1"></div>
+            <div>
+                <button class="btn" onclick="revealWord(1)">👁️ Показать слово</button>
+                <button class="btn btn-hint" onclick="showHint(1)">💡 Подсказка</button>
+            </div>
+            <button class="btn btn-gold" onclick="foundDino(1)" style="display:none;" id="found1">✅ Прочитал</button>
+        </div>
+
+        <div class="screen" id="level2Screen">
+            <div class="timer-bar"><div class="timer-fill" id="timer2"></div></div>
+            <div class="drag-hint">👆 Перетащи <span id="playerName2"></span> к динозавру!</div>
+            <div class="level2-zone" id="level2Zone">
+                <div class="level2-player" id="l2Player">
+                    <img id="playerAvatar2" src="" alt="Player">
+                </div>
+            </div>
+            <div class="word-display" id="word2">?</div>
+            <div class="hint-description" id="hintDesc2"></div>
+            <div id="level2Buttons">
+                <button class="btn" onclick="revealWord(2)">👁️ Показать слово</button>
+                <button class="btn btn-hint" onclick="showHint(2)">💡 Подсказка</button>
+            </div>
+            <button class="btn btn-gold" onclick="foundDino(2)" style="display:none;" id="found2">✅ Прочитал</button>
+        </div>
+
+        <div class="screen" id="level3Screen">
+            <div class="timer-bar"><div class="timer-fill" id="timer3"></div></div>
+            <div style="background: rgba(255,255,255,0.15); padding: 10px; border-radius: 15px; margin: 8px 0; backdrop-filter: blur(10px);">
+                <div class="fuel-indicator">
+                    <span>⛽</span>
+                    <span>Остановка <span id="stopNumber">1</span> из 10</span>
+                </div>
+            </div>
+            <div class="level3-road" id="level3Road">
+                <div class="road-surface"></div>
+                <div class="road-line"></div>
+                <div class="level3-car" id="l3Car">🚗</div>
+            </div>
+            <div class="word-display" id="word3">?</div>
+            <div class="hint-description" id="hintDesc3"></div>
+            <p style="color: #ff6b6b; font-weight: 700; margin: 8px 0; font-size: 0.9em; text-shadow: 0 2px 8px rgba(0,0,0,0.3);">⏱️ 20 секунд!</p>
+            <div>
+                <button class="btn" onclick="revealWord(3)">👁️ Показать слово</button>
+                <button class="btn btn-hint" onclick="showHint(3)">💡 Подсказка</button>
+            </div>
+            <button class="btn btn-gold" onclick="foundDino(3)" style="display:none;" id="found3">✅ Прочитал</button>
+        </div>
+
+        <div class="screen" id="winScreen">
+            <div style="font-size: 5em; animation: trophyBounce 1s ease infinite;">🏆</div>
+            <h2>Путешествие завершено!</h2>
+            <div id="winRewards" style="margin: 20px 0; font-size: 2em;"></div>
+            <button class="btn btn-gold" onclick="showDiplomaAndContinue()">🎓 Получить грамоту</button>
+            <button class="btn btn-accent" onclick="showScreen('startScreen')">В меню</button>
+        </div>
+    </div>
+
+    <canvas id="diplomaCanvas" style="display:none;"></canvas>
+
+    <script>
+        const dinoImages = [
+            "https://s10.iimage.su/s/01/th_g7MWJLxxXu4UJF1OgFkoe5gEjc2q1IBRHMpScEILc.png",
+            "https://s10.iimage.su/s/01/th_gSIevo5x6LkAbMz8IXJQ170kOzjirmUpZN8aaz1JB.png",
+            "https://s10.iimage.su/s/01/th_gvtSYKDxBC80trFyfEzUXp4LBsIZ3ndFyYKzKQicX.png",
+            "https://s10.iimage.su/s/01/th_gMFTdkjxzza5YNG5vP1478NvmFPznfTGpRuXJQnsS.png",
+            "https://s10.iimage.su/s/01/th_gbKUe3RxKlmnXk3Rj1t6bOC0mBTX1UhRFcs1A9ZOY.png"
+        ];
+
+        const dinoEmojis = ['🦖', '', '', '', ''];
+
+        const players = {
+            vladik: { 
+                name: 'Владик', 
+                avatar: 'https://s10.iimage.su/s/01/th_giBoV0yxhhVYwS55C7uYuGXndgy0RPNeRDzhLnCnA.png' 
+            },
+            sviatik: { 
+                name: 'Святик', 
+                avatar: 'https://s10.iimage.su/s/01/th_gtX2XQcxjFIs2q9c6ZWZKdmXiLMZ7oDO9kFRX5zjU.png' 
+            }
+        };
+
+        let selectedPlayer = null;
+
+        const wordPools = {
+            1: [
+                { w: "СТОЛ", syl: ["СТО", "Л"], hint: "то, за чем едят" },
+                { w: "ШКАФ", syl: ["ШКАФ"], hint: "там хранится одежда" },
+                { w: "СТУЛ", syl: ["СТУЛ"], hint: "то, на чём сидят" },
+                { w: "ПОЛ", syl: ["ПОЛ"], hint: "то, по чему ходят" },
+                { w: "ДОМ", syl: ["ДОМ"], hint: "здание, где живут" },
+                { w: "СОК", syl: ["СОК"], hint: "вкусный напиток из фруктов" },
+                { w: "КОТ", syl: ["КОТ"], hint: "домашнее животное, которое мяукает" },
+                { w: "ПЁС", syl: ["ПЁС"], hint: "домашнее животное, которое гавкает" },
+                { w: "ДУШ", syl: ["ДУШ"], hint: "там моются" },
+                { w: "КРАН", syl: ["КРАН"], hint: "из него течёт вода" },
+                { w: "ЛУК", syl: ["ЛУК"], hint: "овощ, от которого плачут" },
+                { w: "РОТ", syl: ["РОТ"], hint: "им едят и говорят" },
+                { w: "НОС", syl: ["НОС"], hint: "им дышат и нюхают" },
+                { w: "УХО", syl: ["У", "ХО"], hint: "им слышат" },
+                { w: "РУКА", syl: ["РУ", "КА"], hint: "ей берут предметы" },
+                { w: "НОГА", syl: ["НО", "ГА"], hint: "ей ходят" },
+                { w: "ШАР", syl: ["ШАР"], hint: "круглый, может летать" },
+                { w: "ГРИБ", syl: ["ГРИБ"], hint: "растёт в лесу после дождя" },
+                { w: "ДЫМ", syl: ["ДЫМ"], hint: "идёт от огня" },
+                { w: "ЛЕД", syl: ["ЛЕД"], hint: "замёрзшая вода" }
+            ],
+            2: [
+                { w: "ОКНО", syl: ["О", "КНО"], hint: "в стене, через него смотрят на улицу" },
+                { w: "ДИВАН", syl: ["ДИ", "ВАН"], hint: "мягкая мебель, на которой сидят и лежат" },
+                { w: "КРОВАТЬ", syl: ["КРО", "ВАТЬ"], hint: "мебель, на которой спят" },
+                { w: "ЛАМПА", syl: ["ЛАМ", "ПА"], hint: "даёт свет вечером" },
+                { w: "КОВЁР", syl: ["КОВ", "ЁР"], hint: "лежит на полу" },
+                { w: "ПОЛКА", syl: ["ПОЛ", "КА"], hint: "на ней стоят книги и игрушки" },
+                { w: "ВАННА", syl: ["ВАН", "НА"], hint: "в ней купаются" },
+                { w: "ЗЕРКАЛО", syl: ["ЗЕР", "КА", "ЛО"], hint: "в нём видишь своё отражение" },
+                { w: "ТАЗ", syl: ["ТАЗ"], hint: "в нём можно что-то помыть" },
+                { w: "ЧАСЫ", syl: ["ЧА", "СЫ"], hint: "показывают время" },
+                { w: "КНИГА", syl: ["КНИ", "ГА"], hint: "в ней много интересных историй" },
+                { w: "РУЧКА", syl: ["РУЧ", "КА"], hint: "ей пишут" },
+                { w: "ТАРЕЛКА", syl: ["ТА", "РЕЛ", "КА"], hint: "в неё кладут еду" },
+                { w: "ВИЛКА", syl: ["ВИЛ", "КА"], hint: "ей едят" },
+                { w: "ЛОЖКА", syl: ["ЛОЖ", "КА"], hint: "ей едят суп" },
+                { w: "ЧАШКА", syl: ["ЧАШ", "КА"], hint: "из неё пьют чай" },
+                { w: "БЛЮДО", syl: ["БЛЮ", "ДО"], hint: "большая тарелка" },
+                { w: "САЛФЕТКА", syl: ["САЛ", "ФЕТ", "КА"], hint: "ей вытирают рот" },
+                { w: "ПОДУШКА", syl: ["ПО", "ДУШ", "КА"], hint: "на ней спят, подложив под голову" },
+                { w: "ОДЕЯЛО", syl: ["О", "ДЕ", "Я", "ЛО"], hint: "им укрываются ночью" }
+            ],
+            3: [
+                { w: "ХОЛОДИЛЬНИК", syl: ["ХО", "ЛО", "ДИЛЬ", "НИК"], hint: "в нём хранится еда, там холодно" },
+                { w: "ТЕЛЕВИЗОР", syl: ["ТЕ", "ЛЕ", "ВИ", "ЗОР"], hint: "в нём показывают мультики и фильмы" },
+                { w: "МИКРОВОЛНОВКА", syl: ["МИК", "РО", "ВОЛ", "НОВ", "КА"], hint: "в ней разогревают еду" },
+                { w: "ПЫЛЕСОС", syl: ["ПЫ", "ЛЕ", "СОС"], hint: "им убирают пыль" },
+                { w: "СТИРАЛЬНАЯ", syl: ["СТИ", "РАЛЬ", "НА", "Я"], hint: "в ней стирают одежду" },
+                { w: "КОМПЬЮТЕР", syl: ["КОМ", "ПЬЮ", "ТЕР"], hint: "на нём играют и работают" },
+                { w: "ТЕЛЕФОН", syl: ["ТЕ", "ЛЕ", "ФОН"], hint: "по нему звонят" },
+                { w: "БАТАРЕЯ", syl: ["БА", "ТА", "РЕ", "Я"], hint: "греет комнату зимой" },
+                { w: "ВЫКЛЮЧАТЕЛЬ", syl: ["ВЫК", "ЛЮ", "ЧА", "ТЕЛЬ"], hint: "им включают и выключают свет" },
+                { w: "КАРАНДАШ", syl: ["КА", "РАН", "ДАШ"], hint: "им рисуют и пишут" },
+                { w: "РАСКРАСКА", syl: ["РАС", "КРАС", "КА"], hint: "книжка с картинками для раскрашивания" },
+                { w: "ПЛАСТИЛИН", syl: ["ПЛА", "СТИ", "ЛИН"], hint: "из него лепят фигурки" },
+                { w: "КОНСТРУКТОР", syl: ["КОН", "СТРУК", "ТОР"], hint: "из него строят" },
+                { w: "САМОКАТ", syl: ["СА", "МО", "КАТ"], hint: "на нём катаются, отталкиваясь ногой" },
+                { w: "ВЕЛОСИПЕД", syl: ["ВЕ", "ЛО", "СИ", "ПЕД"], hint: "на нём катаются, крутя педали" },
+                { w: "САМОЛЁТ", syl: ["СА", "МО", "ЛЁТ"], hint: "летает высоко в небе" },
+                { w: "ВЕРТОЛЁТ", syl: ["ВЕР", "ТО", "ЛЁТ"], hint: "летает с вращающимися лопастями" },
+                { w: "МАШИНА", syl: ["МА", "ШИ", "НА"], hint: "на ней ездят по дорогам" },
+                { w: "АВТОБУС", syl: ["АВ", "ТО", "БУС"], hint: "большой транспорт для многих людей" },
+                { w: "МОТОЦИКЛ", syl: ["МО", "ТО", "ЦИКЛ"], hint: "транспорт с двумя колёсами" }
+            ]
+        };
+
+        let currentLevel = 1;
+        let currentIndex = 0;
+        let timerInterval = null;
+        let timeLeft = 0;
+        let wordRevealed = false;
+        let rewards = [];
+        let currentWords = [];
+        let playerPos = { x: 5, y: 50 };
+        let targetReached = false;
+        let isDragging = false;
+        let dragOffset = { x: 0, y: 0 };
+
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playDinoSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            
+            switch(type) {
+                case 'roar':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    break;
+                case 'bellow':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.linearRampToValueAtTime(200, now + 0.8);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.linearRampToValueAtTime(0.01, now + 0.8);
+                    break;
+                case 'fart':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                    const lfo = audioCtx.createOscillator();
+                    lfo.frequency.value = 30;
+                    const lfoGain = audioCtx.createGain();
+                    lfoGain.gain.value = 50;
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(osc.frequency);
+                    lfo.start(); lfo.stop(now + 0.3);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    break;
+                case 'hit':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(100, now);
+                    osc.frequency.exponentialRampToValueAtTime(30, now + 0.2);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    break;
+                case 'win':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523, now);
+                    osc.frequency.setValueAtTime(659, now + 0.1);
+                    osc.frequency.setValueAtTime(784, now + 0.2);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.linearRampToValueAtTime(0, now + 0.4);
+                    break;
+                case 'engine':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(80, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                    break;
+            }
+            osc.start();
+            osc.stop(now + (type === 'bellow' ? 0.8 : type === 'win' ? 0.4 : 0.5));
+        }
+
+        function hapticFeedback(pattern) {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        const hapticPatterns = {
+            success: [50, 30, 50],
+            error: [200, 100, 200],
+            achievement: [100, 50, 100, 50, 100],
+            drag: [20],
+            timer: [30, 30, 30]
+        };
+
+        function showAchievement(text) {
+            const popup = document.getElementById('achievementPopup');
+            popup.innerText = text;
+            popup.classList.add('show');
+            playDinoSound('win');
+            hapticFeedback(hapticPatterns.achievement);
+            setTimeout(() => popup.classList.remove('show'), 3500);
+        }
+
+        function addReward(emoji) {
+            rewards.push(emoji);
+            updateRewardsDisplay();
+            hapticFeedback(hapticPatterns.success);
+        }
+
+        function updateRewardsDisplay() {
+            const panel = document.getElementById('rewardsPanel');
+            const list = document.getElementById('rewardsList');
+            panel.style.display = 'block';
+            list.innerHTML = rewards.map((r, i) => 
+                `<span class="reward-item" style="animation-delay: ${i * 0.05}s">${r}</span>`
+            ).join('');
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function selectCharacter(character) {
+            selectedPlayer = character;
+            document.querySelectorAll('.character-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.getElementById(`card-${character}`).classList.add('selected');
+            document.getElementById('selectedName').innerText = players[character].name;
+            document.getElementById('startBtn').style.display = 'inline-block';
+            playDinoSound('win');
+            hapticFeedback(hapticPatterns.success);
+        }
+
+        function goToLevels() {
+            if (!selectedPlayer) return;
+            document.getElementById('currentPlayerAvatar').src = players[selectedPlayer].avatar;
+            document.getElementById('currentPlayerName').innerText = players[selectedPlayer].name;
+            document.getElementById('currentPlayerDisplay').style.display = 'flex';
+            showScreen('startScreen');
+            hapticFeedback(hapticPatterns.achievement);
+        }
+
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        function selectRandomWords(level, count = 10) {
+            return shuffleArray(wordPools[level]).slice(0, count);
+        }
+
+        function startLevel(lvl) {
+            currentLevel = lvl;
+            currentIndex = 0;
+            wordRevealed = false;
+            targetReached = false;
+            rewards = [];
+            currentWords = selectRandomWords(lvl, 10);
+            updateRewardsDisplay();
+            createMap();
+            
+            if (lvl === 1) { showScreen('level1Screen'); nextWord1(); }
+            else if (lvl === 2) { 
+                playerPos = { x: 5, y: 50 };
+                showScreen('level2Screen');
+                initLevel2();
+            }
+            else if (lvl === 3) { showScreen('level3Screen'); nextWord3(); }
+            
+            hapticFeedback(hapticPatterns.success);
+        }
+
+        function createMap() {
+            const container = document.getElementById('mapContainer');
+            container.querySelectorAll('.map-node').forEach(n => n.remove());
+            const wordsCount = currentWords.length;
+            
+            for (let i = 0; i < wordsCount; i++) {
+                const node = document.createElement('div');
+                node.className = 'map-node';
+                node.id = `node-${i}`;
+                node.innerHTML = `<img src="${dinoImages[i % dinoImages.length]}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`;
+                const pos = 5 + (i * (90 / (wordsCount - 1 || 1)));
+                node.style.left = pos + '%';
+                container.appendChild(node);
+            }
+            updatePlayerPosition();
+        }
+
+        function updatePlayerPosition() {
+            const player = document.getElementById('player');
+            const wordsCount = currentWords.length;
+            const pos = currentIndex < wordsCount ? 5 + (currentIndex * (90 / (wordsCount - 1 || 1))) : 95;
+            player.style.left = pos + '%';
+            player.classList.add('moving');
+            setTimeout(() => player.classList.remove('moving'), 500);
+            
+            document.querySelectorAll('.map-node').forEach((node, i) => {
+                node.classList.remove('active');
+                if (i < currentIndex) node.classList.add('completed');
+                else if (i === currentIndex) node.classList.add('active');
+            });
+        }
+
+        function nextWord1() {
+            if (currentIndex >= currentWords.length) { winLevel(); return; }
+            wordRevealed = false;
+            const word = currentWords[currentIndex];
+            document.getElementById('word1').innerHTML = '?';
+            document.getElementById('found1').style.display = 'none';
+            document.getElementById('dinoImg1').src = dinoImages[currentIndex % dinoImages.length];
+            document.getElementById('dinoImg1').classList.remove('found');
+            document.getElementById('hintDesc1').innerText = word.hint;
+            updatePlayerPosition();
+        }
+
+        function initLevel2() {
+            const zone = document.getElementById('level2Zone');
+            document.getElementById('playerAvatar2').src = players[selectedPlayer].avatar;
+            document.getElementById('playerName2').innerText = players[selectedPlayer].name;
+            
+            zone.innerHTML = `<div class="level2-player" id="l2Player"><img id="playerAvatar2" src="${players[selectedPlayer].avatar}" alt="${players[selectedPlayer].name}"></div>`;
+            
+            const positions = [
+                { x: 10, y: 20 }, { x: 50, y: 70 }, { x: 80, y: 30 },
+                { x: 30, y: 60 }, { x: 70, y: 20 }, { x: 20, y: 80 },
+                { x: 60, y: 50 }, { x: 85, y: 70 }, { x: 40, y: 30 }, { x: 75, y: 85 }
+            ];
+            
+            positions.forEach((pos, i) => {
+                const dino = document.createElement('div');
+                dino.className = 'level2-dino';
+                dino.id = `l2-dino-${i}`;
+                dino.innerHTML = `<img src="${dinoImages[i % dinoImages.length]}" style="width:50px; height:50px;">`;
+                dino.style.left = pos.x + '%';
+                dino.style.top = pos.y + '%';
+                zone.appendChild(dino);
+            });
+            
+            playerPos = { x: 10, y: 50 };
+            updateLevel2Player();
+            setupDragAndDrop();
+            nextWord2();
+        }
+
+        function setupDragAndDrop() {
+            const player = document.getElementById('l2Player');
+            const zone = document.getElementById('level2Zone');
+            
+            const startDrag = (e) => {
+                if (targetReached) return;
+                e.preventDefault();
+                isDragging = true;
+                player.classList.add('dragging');
+                hapticFeedback(hapticPatterns.drag);
+                
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const rect = player.getBoundingClientRect();
+                dragOffset.x = clientX - rect.left;
+                dragOffset.y = clientY - rect.top;
+            };
+
+            const drag = (e) => {
+                if (!isDragging || targetReached) return;
+                e.preventDefault();
+                
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const zoneRect = zone.getBoundingClientRect();
+                
+                let percentX = ((clientX - zoneRect.left - dragOffset.x) / zoneRect.width) * 100;
+                let percentY = ((clientY - zoneRect.top - dragOffset.y) / zoneRect.height) * 100;
+                
+                playerPos.x = Math.max(0, Math.min(90, percentX));
+                playerPos.y = Math.max(0, Math.min(90, percentY));
+                updateLevel2Player();
+                checkDistance();
+            };
+
+            const endDrag = () => {
+                isDragging = false;
+                player.classList.remove('dragging');
+            };
+
+            player.addEventListener('mousedown', startDrag);
+            player.addEventListener('touchstart', startDrag, {passive: false});
+            document.addEventListener('mousemove', drag);
+            document.addEventListener('touchmove', drag, {passive: false});
+            document.addEventListener('mouseup', endDrag);
+            document.addEventListener('touchend', endDrag);
+        }
+
+        function updateLevel2Player() {
+            const player = document.getElementById('l2Player');
+            player.style.left = playerPos.x + '%';
+            player.style.top = playerPos.y + '%';
+        }
+
+        function checkDistance() {
+            const targetDino = document.getElementById(`l2-dino-${currentIndex}`);
+            if (targetDino) {
+                const dinoX = parseFloat(targetDino.style.left);
+                const dinoY = parseFloat(targetDino.style.top);
+                const distance = Math.sqrt(Math.pow(playerPos.x - dinoX, 2) + Math.pow(playerPos.y - dinoY, 2));
+                
+                if (distance < 15) {
+                    targetReached = true;
+                    playDinoSound('bellow');
+                    showAchievement('🎯 Отлично! Теперь читай слово!');
+                    addReward('🦖');
+                    document.getElementById('found2').style.display = 'inline-block';
+                    targetDino.classList.add('target');
+                    hapticFeedback(hapticPatterns.achievement);
+                }
+            }
+        }
+
+        function nextWord2() {
+            if (currentIndex >= currentWords.length) { winLevel(); return; }
+            wordRevealed = false;
+            targetReached = false;
+            playerPos = { x: 10, y: 50 };
+            updateLevel2Player();
+            
+            const word = currentWords[currentIndex];
+            document.getElementById('word2').innerHTML = '?';
+            document.getElementById('found2').style.display = 'none';
+            document.getElementById('hintDesc2').innerText = word.hint;
+            
+            document.querySelectorAll('.level2-dino').forEach((d, i) => {
+                d.classList.toggle('found', i < currentIndex);
+                d.classList.toggle('target', i === currentIndex);
+            });
+            updatePlayerPosition();
+        }
+
+        function nextWord3() {
+            if (currentIndex >= currentWords.length) { winLevel(); return; }
+            wordRevealed = false;
+            const word = currentWords[currentIndex];
+            document.getElementById('word3').innerHTML = '?';
+            document.getElementById('found3').style.display = 'none';
+            document.getElementById('stopNumber').innerText = currentIndex + 1;
+            document.getElementById('hintDesc3').innerText = word.hint;
+            updateLevel3Visuals();
+            updatePlayerPosition();
+            playDinoSound('engine');
+        }
+
+        function updateLevel3Visuals() {
+            const road = document.getElementById('level3Road');
+            road.innerHTML = `<div class="road-surface"></div><div class="road-line"></div><div class="level3-car" id="l3Car">🚗</div>`;
+            
+            for (let i = 0; i < currentWords.length; i++) {
+                if (i !== currentIndex) {
+                    const stop = document.createElement('div');
+                    stop.className = 'level3-stop' + (i < currentIndex ? ' reached' : '');
+                    stop.innerHTML = dinoEmojis[i % dinoEmojis.length];
+                    stop.style.left = (10 + i * 9) + '%';
+                    road.appendChild(stop);
+                }
+            }
+            
+            const currentStop = document.createElement('div');
+            currentStop.className = 'level3-stop active';
+            currentStop.innerHTML = dinoEmojis[currentIndex % dinoEmojis.length];
+            currentStop.style.left = (10 + currentIndex * 9) + '%';
+            road.appendChild(currentStop);
+            
+            const stopSign = document.createElement('div');
+            stopSign.className = 'stop-sign show';
+            stopSign.innerText = 'СТОП';
+            stopSign.style.left = (10 + currentIndex * 9) + '%';
+            road.appendChild(stopSign);
+        }
+
+        function revealWord(lvl) {
+            if (wordRevealed) return;
+            wordRevealed = true;
+            
+            const word = currentWords[currentIndex];
+            const display = document.getElementById(`word${lvl}`);
+            
+            let html = '';
+            word.syl.forEach((s, i) => {
+                html += `<span class="syllable syl-${(i%4)+1}">${s}</span>`;
+            });
+            display.innerHTML = html;
+            
+            playDinoSound(['roar', 'bellow', 'fart'][Math.floor(Math.random() * 3)]);
+            
+            if (lvl === 1 || lvl === 3) {
+                document.getElementById(`found${lvl}`).style.display = 'inline-block';
+            }
+            
+            if (lvl === 1) startTimer(1, 10);
+            else if (lvl === 2) startTimer(2, 15);
+            else if (lvl === 3) startTimer(3, 20);
+            
+            hapticFeedback(hapticPatterns.success);
+        }
+
+        function showHint(lvl) {
+            playDinoSound('fart');
+            hapticFeedback([100, 50, 50]);
+            
+            const word = currentWords[currentIndex];
+            showAchievement(`💡 ${word.hint}`);
+        }
+
+        function foundDino(lvl) {
+            playDinoSound('roar');
+            hapticFeedback(hapticPatterns.achievement);
+            
+            const dinoImg = document.getElementById(`dinoImg${lvl}`);
+            if (dinoImg) {
+                dinoImg.classList.add('found');
+            }
+            
+            addReward('🦖');
+            showAchievement(lvl === 3 ? '✅ Поехали дальше!' : '✅ Прочитал!');
+            currentIndex++;
+            
+            if (currentIndex >= currentWords.length) {
+                winLevel();
+            } else {
+                if (lvl === 1) nextWord1();
+                else if (lvl === 2) nextWord2();
+                else if (lvl === 3) nextWord3();
+            }
+        }
+
+        function startTimer(lvl, seconds) {
+            clearInterval(timerInterval);
+            timeLeft = seconds;
+            const bar = document.getElementById(`timer${lvl}`);
+            bar.style.width = '100%';
+            bar.classList.remove('danger');
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                const percent = (timeLeft / seconds) * 100;
+                bar.style.width = percent + '%';
+                
+                if (percent < 30) {
+                    bar.classList.add('danger');
+                    if (percent < 15) hapticFeedback(hapticPatterns.timer);
+                }
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (lvl === 3) {
+                        carBreakdown();
+                    } else {
+                        currentIndex++;
+                        if (lvl === 1) nextWord1();
+                        else if (lvl === 2) nextWord2();
+                    }
+                }
+            }, 100);
+        }
+
+        function carBreakdown() {
+            playDinoSound('hit');
+            hapticFeedback(hapticPatterns.error);
+            const car = document.getElementById('l3Car');
+            car.classList.add('car-broken');
+            car.innerText = '🚗';
+            setTimeout(() => document.getElementById('knockoutScreen').classList.add('show'), 500);
+        }
+
+        function retryLevel3() {
+            document.getElementById('knockoutScreen').classList.remove('show');
+            const car = document.getElementById('l3Car');
+            car.classList.remove('car-broken');
+            car.innerText = '🚗';
+            nextWord3();
+        }
+
+        function winLevel() {
+            clearInterval(timerInterval);
+            playDinoSound('win');
+            hapticFeedback(hapticPatterns.achievement);
+            showScreen('winScreen');
+            document.getElementById('winRewards').innerHTML = rewards.length > 0 ? rewards.join(' ') : '🏆';
+            addReward('🏆');
+            showAchievement(`🎉 Уровень ${currentLevel} пройден!`);
+        }
+
+        function generateDiploma() {
+            const canvas = document.getElementById('diplomaCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 800; canvas.height = 600;
+
+            ctx.fillStyle = '#FFF9E5';
+            ctx.fillRect(0, 0, 800, 600);
+            ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 20;
+            ctx.strokeRect(0, 0, 800, 600);
+            ctx.strokeStyle = '#6C63FF'; ctx.lineWidth = 5;
+            ctx.strokeRect(20, 20, 760, 560);
+
+            ctx.fillStyle = '#6C63FF'; ctx.font = 'bold 60px Arial'; ctx.textAlign = 'center';
+            ctx.fillText('🎓 ГРАМОТА 🎓', 400, 100);
+            
+            ctx.fillStyle = '#333'; ctx.font = 'bold 40px Arial';
+            ctx.fillText(players[selectedPlayer].name, 400, 180);
+            
+            ctx.font = '30px Arial';
+            ctx.fillText('Успешно прошёл уровень ' + currentLevel, 400, 250);
+            ctx.fillText('в игре "Найди Динозавра"!', 400, 300);
+            
+            ctx.font = 'bold 25px Arial'; ctx.fillStyle = '#43D9AD';
+            ctx.fillText('Выученные слова:', 400, 360);
+            
+            ctx.font = '22px Arial'; ctx.fillStyle = '#555';
+            ctx.fillText(currentWords.map(w => w.w).join(', '), 400, 400);
+            
+            ctx.font = 'bold 40px Arial'; ctx.fillText('🏆 МОЛОДЕЦ! 🏆', 400, 470);
+            ctx.font = '20px Arial'; ctx.fillStyle = '#888';
+            ctx.fillText(new Date().toLocaleDateString('ru-RU'), 400, 550);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        function showDiplomaAndContinue() {
+            document.getElementById('diplomaImg').src = generateDiploma();
+            document.getElementById('diplomaModal').classList.add('show');
+            hapticFeedback(hapticPatterns.achievement);
+        }
+
+        function closeDiploma() {
+            document.getElementById('diplomaModal').classList.remove('show');
+            if (currentLevel < 3) startLevel(currentLevel + 1);
+            else {
+                showScreen('startScreen');
+                document.getElementById('rewardsPanel').style.display = 'none';
+            }
+        }
+
+        function downloadDiploma() {
+            const link = document.createElement('a');
+            link.download = `Грамота_${players[selectedPlayer].name}_Уровень_${currentLevel}.png`;
+            link.href = generateDiploma();
+            link.click();
+            showAchievement('💾 Грамота сохранена!');
+            hapticFeedback(hapticPatterns.success);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (currentLevel === 2 && !targetReached) {
+                const moves = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+                if (moves[e.key]) { movePlayerArrow(...moves[e.key]); e.preventDefault(); }
+            }
+        });
+
+        function movePlayerArrow(dx, dy) {
+            playerPos.x = Math.max(0, Math.min(90, playerPos.x + dx * 8));
+            playerPos.y = Math.max(0, Math.min(90, playerPos.y + dy * 8));
+            updateLevel2Player();
+            checkDistance();
+        }
+    </script>
+</body>
+</html>
