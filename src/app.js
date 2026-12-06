@@ -43,10 +43,11 @@ function readSave() {
       completed: Array.isArray(saved.completed) ? saved.completed.filter((id) => levels.some((level) => level.id === id)) : [],
       currentLevel: savedLevel,
       currentStep: Number.isInteger(saved.currentStep) && saved.currentStep >= 0 ? Math.min(saved.currentStep, levels[savedLevel].steps.length - 1) : 0,
-      equipped: normalizeEquipment(saved.equipped)
+      equipped: normalizeEquipment(saved.equipped),
+      soundEnabled: saved.soundEnabled !== false
     };
   } catch {
-    return { characterId: null, unlockedLevel: 0, rewards: [], completed: [], currentLevel: 0, currentStep: 0, equipped: [] };
+    return { characterId: null, unlockedLevel: 0, rewards: [], completed: [], currentLevel: 0, currentStep: 0, equipped: [], soundEnabled: true };
   }
 }
 
@@ -54,7 +55,8 @@ const state = {
   ...readSave(),
   screen: 'home',
   feedback: null,
-  hintVisible: false
+  hintVisible: false,
+  lastRewards: []
 };
 
 function normalizeEquipment(ids) {
@@ -69,8 +71,8 @@ function normalizeEquipment(ids) {
 }
 
 function persist() {
-  const { characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped } = state;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped })); }
+  const { characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped, soundEnabled } = state;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped, soundEnabled })); }
   catch { /* The game remains playable when private browsing blocks storage. */ }
 }
 
@@ -97,7 +99,7 @@ function escapeHtml(value) {
 }
 
 function render() {
-  const views = { home: renderHome, map: renderMap, play: renderPlay, complete: renderComplete, collection: renderCollection };
+  const views = { home: renderHome, map: renderMap, play: renderPlay, checkpoint: renderCheckpoint, complete: renderComplete, collection: renderCollection };
   app.innerHTML = views[state.screen]();
   app.focus({ preventScroll: true });
 }
@@ -156,12 +158,32 @@ function renderMap() {
   </section>`;
 }
 
+function renderAdventureScene(level, word, mission) {
+  if (state.currentLevel !== 0 || !mission) return '';
+  const found = Math.min(level.steps.length, state.currentStep + (state.feedback === 'correct' ? 1 : 0));
+  const crystals = Array.from({ length: level.steps.length }, (_, index) => `<i class="${index < found ? 'is-lit' : ''}"></i>`).join('');
+  return `<section class="adventure-scene ${state.feedback === 'correct' ? 'is-correct' : ''}" aria-label="${escapeHtml(mission.title)}">
+    <div class="scene-sun"></div><div class="scene-cloud cloud-a"></div><div class="scene-cloud cloud-b"></div>
+    <div class="scene-ridge ridge-a"></div><div class="scene-ridge ridge-b"></div><div class="scene-ground"></div>
+    <div class="scene-portal"><img src="./assets/scenes/portal.svg" alt="Портал" draggable="false"><div class="portal-crystals">${crystals}</div></div>
+    <div class="scene-treasure"><img src="./assets/scenes/treasure-chest.svg" alt="Сундук с сокровищем" draggable="false"></div>
+    <div class="adventure-mob" style="--hero-color:${escapeHtml(hero().color)}"><div class="adventure-mob-art">${avatarContent(hero())}</div><span>${escapeHtml(hero().name)}</span></div>
+    <div class="scene-word-burst">${wordArt(word)}<b>+1</b></div>
+    <div class="scene-speech">${state.feedback === 'correct' ? 'Кристалл загорелся!' : escapeHtml(mission.story)}</div>
+    <div class="scene-counter"><span>КРИСТАЛЛЫ</span><strong>${found} / ${level.steps.length}</strong></div>
+  </section>`;
+}
+
 function renderPlay() {
   const level = currentLevel();
   const step = currentStep();
   const word = words[step.wordId];
   const activeHero = hero();
-  const progress = ((state.currentStep + (state.feedback === 'correct' ? 1 : 0)) / level.steps.length) * 100;
+  const missionIndex = Math.floor(state.currentStep / 5);
+  const mission = level.expeditions?.[missionIndex];
+  const stepInMission = (state.currentStep % 5) + 1;
+  const completedInProgress = mission ? stepInMission - 1 : state.currentStep;
+  const progress = ((completedInProgress + (state.feedback === 'correct' ? 1 : 0)) / (mission ? 5 : level.steps.length)) * 100;
   let readingCard = '';
   if (level.mode === 'phrase') {
     readingCard = `<div class="reading-card phrase-card"><span class="reading-label">КОРОТКАЯ ПОДСКАЗКА</span><p>${escapeHtml(step.phrase)}</p><button class="listen-button" data-action="speak" data-text="${escapeHtml(step.phrase)}">🔊 Послушать фразу</button></div>`;
@@ -173,9 +195,11 @@ function renderPlay() {
   }
   const answer = state.feedback === 'correct' ? word.id : null;
   return `<section class="play-layout">
-    <div class="play-topline"><button class="back-button" data-action="open-map">← Карта</button><div class="level-label">${escapeHtml(level.icon)} ${escapeHtml(level.title)}</div><button class="help-pill" data-action="show-hint">💡 Подсказка</button></div>
-    <div class="progress-track" aria-label="Задание ${state.currentStep + 1} из ${level.steps.length}"><span style="width:${progress}%"></span></div>
-    <div class="play-heading"><p class="eyebrow">ЗАДАНИЕ ${state.currentStep + 1} ИЗ ${level.steps.length}</p><h1>${level.mode === 'phrase' ? 'Кого ищем?' : 'Что нужно найти?'}</h1><p>${level.mode === 'phrase' ? 'Прочитай подсказку и выбери картинку.' : 'Прочитай слово и помоги другу.'}</p></div>
+    <div class="play-topline"><button class="back-button" data-action="open-map">← Карта</button><div class="level-label">${escapeHtml(level.icon)} ${escapeHtml(level.title)}</div><div class="play-tools"><button class="help-pill" data-action="show-hint">💡 Подсказка</button><button class="sound-pill" data-action="toggle-sound" aria-label="${state.soundEnabled ? 'Выключить звуки' : 'Включить звуки'}" aria-pressed="${state.soundEnabled}">${state.soundEnabled ? '🔊' : '🔇'}</button></div></div>
+    <div class="progress-track" aria-label="Слово ${mission ? stepInMission : state.currentStep + 1} из ${mission ? 5 : level.steps.length}"><span style="width:${progress}%"></span></div>
+    ${mission ? `<div class="expedition-label">ВЫЛАЗКА ${missionIndex + 1} ИЗ 2 · СЛОВО ${stepInMission} ИЗ 5</div>` : ''}
+    <div class="play-heading"><p class="eyebrow">${mission ? `МИССИЯ: ${escapeHtml(mission.title)}` : `ЗАДАНИЕ ${state.currentStep + 1} ИЗ ${level.steps.length}`}</p><h1>${mission ? 'Помоги открыть портал!' : level.mode === 'phrase' ? 'Кого ищем?' : 'Что нужно найти?'}</h1><p>${mission ? 'Прочитай слово — портал зажжёт ещё один кристалл.' : level.mode === 'phrase' ? 'Прочитай подсказку и выбери картинку.' : 'Прочитай слово и помоги другу.'}</p></div>
+    ${renderAdventureScene(level, word, mission)}
     ${readingCard}
     ${state.hintVisible || level.hintsOnStart ? `<div class="hint-box" role="status">💬 ${escapeHtml(word.hint)}</div>` : ''}
     <div class="choice-grid" aria-label="Варианты ответа">${step.choices.map((id) => {
@@ -197,10 +221,11 @@ function renderPlay() {
 
 function renderComplete() {
   const level = currentLevel();
-  const levelRewards = (level.rewardIds || [level.rewardId]).map((id) => rewardById.get(id)).filter(Boolean);
+  const levelRewards = (state.lastRewards.length ? state.lastRewards : (level.rewardIds || [level.rewardId])).map((id) => rewardById.get(id)).filter(Boolean);
   const allMainDone = levels.filter((item) => !item.secret).every((item) => state.completed.includes(item.id));
   const allDone = levels.every((item) => state.completed.includes(item.id));
   return `<section class="complete-card">
+    ${state.currentLevel === 0 ? `<div class="checkpoint-chest"><img src="./assets/scenes/treasure-chest-open.svg" alt="Сундук с наградой" draggable="false"><span>✦ ✨ ✦</span></div>` : ''}
     <div class="confetti" aria-hidden="true">✦　✧　✦</div>
     <div class="complete-icon">${allDone ? '🌟' : '🎉'}</div>
     <p class="eyebrow">${allDone ? 'ЦЕЛОЕ ПРИКЛЮЧЕНИЕ ПРОЙДЕНО' : allMainDone ? 'СЕКРЕТНЫЙ ПОРТАЛ ЖДЁТ' : 'НОВЫЙ МИР ОТКРЫТ'}</p>
@@ -208,6 +233,22 @@ function renderComplete() {
     <p class="complete-copy">${allDone ? 'Можно надеть любимые находки и отправиться в путешествие снова.' : allMainDone ? 'Ты прошёл все основные миры. Бонусный телепорт уже открыт на карте.' : `В ${escapeHtml(level.title)} теперь можно играть сколько захочется.`}</p>
     ${levelRewards.length ? `<div class="reward-reveal-grid">${levelRewards.map((reward) => `<div class="reward-reveal"><span>${rewardArt(reward)}</span><div><small>НОВАЯ НАХОДКА</small><strong>${escapeHtml(reward.name)}</strong></div></div>`).join('')}</div>` : ''}
     <div class="complete-actions"><button class="button button-primary" data-action="open-map">${allDone ? 'Посмотреть карту' : allMainDone ? 'Открыть телепорт' : 'Продолжить путь'} <span>→</span></button><button class="button button-quiet" data-action="collection">Заглянуть в инвентарь</button></div>
+  </section>`;
+}
+
+function renderCheckpoint() {
+  const level = currentLevel();
+  const missionIndex = Math.max(0, Math.floor(state.currentStep / 5) - 1);
+  const nextMission = level.expeditions?.[missionIndex + 1];
+  const reward = state.lastRewards.map((id) => rewardById.get(id)).find(Boolean);
+  return `<section class="checkpoint-card">
+    <div class="checkpoint-chest"><img src="./assets/scenes/treasure-chest-open.svg" alt="Открытый сундук" draggable="false"><span>✦ ✨ ✦</span></div>
+    <p class="eyebrow">ПОЛОВИНА МИРА ПРОЙДЕНА</p>
+    <h1>Портал уже светится!</h1>
+    <p class="checkpoint-copy">Пять слов зажгли кристаллы. Можно продолжить сейчас или вернуться к карте.</p>
+    ${reward ? `<div class="reward-reveal"><span>${rewardArt(reward)}</span><div><small>НАХОДКА ИЗ СУНДУКА</small><strong>${escapeHtml(reward.name)}</strong></div></div>` : ''}
+    <div class="checkpoint-next"><span>ДАЛЬШЕ</span><strong>${escapeHtml(nextMission?.title || 'Следующая вылазка')}</strong><small>Ещё пять коротких слов</small></div>
+    <div class="complete-actions"><button class="button button-primary" data-action="continue-expedition">Продолжить вылазку <span>→</span></button><button class="button button-quiet" data-action="open-map">Сделать привал</button></div>
   </section>`;
 }
 
@@ -241,13 +282,28 @@ function renderCollection() {
 
 function advanceAfterCorrect() {
   if (state.screen !== 'play' || state.feedback !== 'correct') return;
-  if (state.currentStep + 1 >= currentLevel().steps.length) {
+  state.currentStep += 1;
+  if (state.currentStep >= currentLevel().steps.length) {
     finishLevel();
     return;
   }
-  state.currentStep += 1;
+  if (state.currentLevel === 0 && state.currentStep === 5) {
+    finishCheckpoint();
+    return;
+  }
   state.feedback = null;
   state.hintVisible = Boolean(currentLevel().hintsOnStart);
+  persist();
+  render();
+}
+
+function finishCheckpoint() {
+  const level = currentLevel();
+  const rewardId = (level.rewardIds || [])[0];
+  state.lastRewards = rewardId ? [rewardId] : [];
+  if (rewardId && !state.rewards.includes(rewardId)) state.rewards.push(rewardId);
+  state.feedback = null;
+  state.screen = 'checkpoint';
   persist();
   render();
 }
@@ -266,7 +322,10 @@ function startLevel(index) {
   } else if (index > state.unlockedLevel) return;
   const isCurrentLevel = index === state.currentLevel;
   state.currentLevel = index;
-  state.currentStep = isCurrentLevel ? Math.min(state.currentStep, levels[index].steps.length - 1) : 0;
+  state.currentStep = state.completed.includes(levels[index].id)
+    ? 0
+    : isCurrentLevel ? Math.min(state.currentStep, levels[index].steps.length - 1) : 0;
+  state.lastRewards = [];
   state.feedback = null;
   state.hintVisible = Boolean(levels[index].hintsOnStart);
   state.screen = 'play';
@@ -277,7 +336,9 @@ function finishLevel() {
   const level = currentLevel();
   if (!state.completed.includes(level.id)) state.completed.push(level.id);
   if (!level.secret) state.unlockedLevel = Math.min(levels.length - 1, Math.max(state.unlockedLevel, state.currentLevel + 1));
-  for (const rewardId of (level.rewardIds || [level.rewardId])) {
+  const rewardIds = level.rewardIds || [level.rewardId];
+  state.lastRewards = rewardIds.slice(-1);
+  for (const rewardId of rewardIds) {
     if (rewardId && !state.rewards.includes(rewardId)) state.rewards.push(rewardId);
   }
   state.screen = 'complete';
@@ -297,6 +358,30 @@ function speak(text) {
   window.speechSynthesis.speak(utterance);
 }
 
+function playSuccessSound() {
+  if (!state.soundEnabled) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  try {
+    const context = new AudioContextClass();
+    const now = context.currentTime;
+    [659, 880].forEach((frequency, index) => {
+      const tone = context.createOscillator();
+      const volume = context.createGain();
+      tone.type = 'sine';
+      tone.frequency.value = frequency;
+      volume.gain.setValueAtTime(0.0001, now + index * 0.1);
+      volume.gain.exponentialRampToValueAtTime(0.045, now + index * 0.1 + 0.025);
+      volume.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.1 + 0.18);
+      tone.connect(volume);
+      volume.connect(context.destination);
+      tone.start(now + index * 0.1);
+      tone.stop(now + index * 0.1 + 0.19);
+    });
+    window.setTimeout(() => context.close(), 450);
+  } catch { /* Audio remains optional on devices that do not support it. */ }
+}
+
 app.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
@@ -308,10 +393,19 @@ app.addEventListener('click', (event) => {
   } else if (action === 'open-map') {
     state.screen = 'map'; state.feedback = null; render();
   } else if (action === 'start-level') startLevel(Number(index));
+  else if (action === 'continue-expedition') {
+    state.screen = 'play'; state.feedback = null; state.hintVisible = Boolean(currentLevel().hintsOnStart); render();
+  } else if (action === 'toggle-sound') {
+    state.soundEnabled = !state.soundEnabled; persist(); render();
+  }
   else if (action === 'answer') {
     if (state.feedback) return;
     state.feedback = id === currentStep().wordId ? 'correct' : 'wrong';
     state.hintVisible = state.feedback === 'wrong' && Boolean(currentLevel().hintsOnStart);
+    if (state.feedback === 'correct') {
+      playSuccessSound();
+      if (state.soundEnabled && 'vibrate' in navigator) navigator.vibrate(45);
+    }
     render();
     if (state.feedback === 'correct') window.setTimeout(advanceAfterCorrect, 500);
   } else if (action === 'retry') {

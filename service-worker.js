@@ -1,10 +1,13 @@
-const CACHE_NAME = 'slovohody-shell-v2';
+const CACHE_NAME = 'slovohody-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './manifest.json',
   './assets/icon.svg',
+  './assets/scenes/portal.svg',
+  './assets/scenes/treasure-chest.svg',
+  './assets/scenes/treasure-chest-open.svg',
   './assets/characters/creeper.svg',
   './assets/characters/enderman.svg',
   './assets/characters/axolotl.svg',

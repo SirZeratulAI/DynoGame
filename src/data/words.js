@@ -77,6 +77,10 @@ export const levels = [
   {
     id: 'meadow', title: 'Зелёные холмы', place: 'Равнина блоков', icon: '🌿', color: '#b8f16d',
     goal: 'Самые короткие и знакомые слова', rewardIds: ['leaf-cap', 'wood-pickaxe'], mode: 'word',
+    expeditions: [
+      { title: 'Разбуди портал', story: 'Собери пять слов-кристаллов, чтобы портал начал светиться.' },
+      { title: 'Открой сундук', story: 'Портал уже сияет! Ещё пять слов — и сундук откроется.' }
+    ],
     wordIds: ['kot', 'dom', 'luk', 'mak', 'son', 'rak', 'zhuk', 'myod', 'shar', 'nos']
   },
   {
