@@ -1,21 +1,13 @@
 {
-  "name": "Найди Динозавра",
-  "short_name": "Динозавры",
+  "name": "Словоходы — приключение начинается",
+  "short_name": "Словоходы",
+  "description": "Короткие игровые задания для практики чтения.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#1a1a2e",
-  "theme_color": "#6C63FF",
-  "orientation": "portrait",
+  "background_color": "#142d42",
+  "theme_color": "#142d42",
+  "orientation": "any",
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
