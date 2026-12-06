@@ -66,7 +66,11 @@ const entries = [
   ['volshebstvo', 'ВОЛШЕБСТВО', ['ВОЛ', 'ШЕБ', 'СТВО'], '✨', 'Что-то удивительное и сказочное.'],
   ['puteshestvie', 'ПУТЕШЕСТВИЕ', ['ПУ', 'ТЕ', 'ШЕ', 'СТВИ', 'Е'], '🧭', 'Дорога в новые и незнакомые места.'],
   ['chudesnyy', 'ЧУДЕСНЫЙ', ['ЧУ', 'ДЕС', 'НЫЙ'], '🌟', 'Очень хороший и удивительный.'],
-  ['kosmicheskiy', 'КОСМИЧЕСКИЙ', ['КОС', 'МИ', 'ЧЕС', 'КИЙ'], '🌌', 'Такой бывает далёкий звёздный мир.']
+  ['kosmicheskiy', 'КОСМИЧЕСКИЙ', ['КОС', 'МИ', 'ЧЕС', 'КИЙ'], '🌌', 'Такой бывает далёкий звёздный мир.'],
+  ['nezeritovyy', 'НЕЗЕРИТОВЫЙ', ['НЕ', 'ЗЕ', 'РИ', 'ТО', 'ВЫЙ'], '🛡️', 'Очень прочная броня из редкой руды.'],
+  ['izumrudnyy', 'ИЗУМРУДНЫЙ', ['И', 'ЗУ', 'МРУД', 'НЫЙ'], '💚', 'Зелёный, как драгоценный камень.'],
+  ['sokrovishche', 'СОКРОВИЩЕ', ['СО', 'КРО', 'ВИ', 'ЩЕ'], '💎', 'Ценная находка, которую прятали в сундуке.'],
+  ['zacharovannyy', 'ЗАЧАРОВАННЫЙ', ['ЗА', 'ЧА', 'РО', 'ВАН', 'НЫЙ'], '✨', 'Предмет с волшебным усилением.']
 ];
 
 export const words = Object.fromEntries(entries.map(([id, text, syllables, image, hint]) => [
@@ -76,7 +80,7 @@ export const words = Object.fromEntries(entries.map(([id, text, syllables, image
 export const levels = [
   {
     id: 'meadow', title: 'Зелёные холмы', place: 'Равнина блоков', icon: '🌿', color: '#b8f16d',
-    goal: 'Самые короткие и знакомые слова', rewardIds: ['leaf-cap', 'wood-pickaxe'], mode: 'word',
+    goal: 'Самые короткие и знакомые слова', rewardIds: ['leaf-cap', 'wood-pickaxe'], mode: 'word', choiceCount: 2, difficultyLabel: 'старт', sceneTheme: 'meadow',
     expeditions: [
       { title: 'Разбуди портал', story: 'Собери пять слов-кристаллов, чтобы портал начал светиться.' },
       { title: 'Открой сундук', story: 'Портал уже сияет! Ещё пять слов — и сундук откроется.' }
@@ -85,28 +89,28 @@ export const levels = [
   },
   {
     id: 'river', title: 'Шумная речка', place: 'Берег речки', icon: '💧', color: '#55d9f3',
-    goal: 'Знакомые слова из двух частей', rewardIds: ['river-boots', 'diamond-helmet'], mode: 'syllables',
+    goal: 'Знакомые слова из двух частей', rewardIds: ['river-boots', 'diamond-helmet'], mode: 'syllables', choiceCount: 3, difficultyLabel: 'легко', sceneTheme: 'river',
     wordIds: ['kotik', 'lisa', 'luna', 'reka', 'ryba', 'ruka', 'noga', 'roza', 'mishka', 'panda']
   },
   {
     id: 'forest', title: 'Шёпотный лес', place: 'Тёмный лес', icon: '🌲', color: '#75e69a',
-    goal: 'Длинные слова по цветным слогам', rewardIds: ['forest-backpack', 'golden-elytra'], mode: 'syllables', hintsOnStart: true,
+    goal: 'Слова из трёх-четырёх слогов с подсказкой', rewardIds: ['forest-backpack', 'golden-elytra'], mode: 'syllables', choiceCount: 3, difficultyLabel: 'растём', sceneTheme: 'forest', hintsOnStart: true,
     wordIds: ['moloko', 'magazin', 'cherepaha', 'pomidor', 'telefon', 'velosiped', 'soroka', 'mashina', 'karamel', 'parashyut']
   },
   {
     id: 'cave', title: 'Звонкая пещера', place: 'Кристальная шахта', icon: '💎', color: '#bf9cff',
-    goal: 'Ещё десять слов и новые находки', rewardIds: ['crystal-crown', 'diamond-pickaxe'], mode: 'syllables', hintsOnStart: true,
+    goal: 'Длинные слова по слогам, подсказка по желанию', rewardIds: ['crystal-crown', 'diamond-pickaxe'], mode: 'syllables', choiceCount: 4, difficultyLabel: 'уверенно', sceneTheme: 'cave',
     wordIds: ['piramida', 'kukuruz', 'baraban', 'samokat', 'korablik', 'vorobey', 'ogurets', 'mandarin', 'begemot', 'kukushka']
   },
   {
     id: 'sky', title: 'Остров облаков', place: 'Небесный остров', icon: '☁️', color: '#65c9ff',
-    goal: 'Ты уже умеешь читать длинные слова', rewardIds: ['sky-cape', 'netherite-chestplate'], mode: 'syllables', hintsOnStart: true,
+    goal: 'Длинные слова и четыре картинки на выбор', rewardIds: ['sky-cape', 'netherite-chestplate'], mode: 'syllables', choiceCount: 4, difficultyLabel: 'сложно', sceneTheme: 'sky',
     wordIds: ['akvarium', 'kapibara', 'kosmonavt', 'parovoz', 'krokodil', 'popugay', 'televizor', 'snezhinka', 'karandash', 'domovenok']
   },
   {
     id: 'teleport', title: 'Секретный телепорт', place: 'За фиолетовым порталом', icon: '🌀', color: '#e084ff',
-    goal: 'Бонусный мир спрятанных слов', rewardIds: ['ender-pearl', 'golden-apple'], mode: 'syllables', hintsOnStart: true,
-    secret: true, unlockAfter: 'meadow',
-    wordIds: ['chocolate', 'buterbrod', 'chameleon', 'salamandra', 'pobeditel', 'priklyuchenie', 'volshebstvo', 'puteshestvie', 'chudesnyy', 'kosmicheskiy']
+    goal: 'Самые длинные слова в тайном измерении', rewardIds: ['ender-pearl', 'golden-apple'], mode: 'syllables', choiceCount: 4, difficultyLabel: 'легенда', sceneTheme: 'teleport',
+    secret: true, unlockAfter: 'sky',
+    wordIds: ['chameleon', 'salamandra', 'pobeditel', 'priklyuchenie', 'puteshestvie', 'kosmicheskiy', 'nezeritovyy', 'izumrudnyy', 'sokrovishche', 'zacharovannyy']
   }
 ];

@@ -22,7 +22,8 @@ function buildLevels(definitions) {
       let distractors = level.wordIds.filter((candidateId) => candidateId !== wordId && !recentChoices.has(candidateId));
       if (distractors.length < 2) distractors = level.wordIds.filter((candidateId) => candidateId !== wordId);
       distractors.sort((a, b) => hashText(`${level.id}:${steps.length}:${a}`) - hashText(`${level.id}:${steps.length}:${b}`));
-      const choices = [wordId, ...distractors.slice(0, 2)];
+      const choiceCount = Math.max(2, Math.min(level.choiceCount || 3, level.wordIds.length));
+      const choices = [wordId, ...distractors.slice(0, choiceCount - 1)];
       choices.sort((a, b) => hashText(`order:${level.id}:${steps.length}:${a}`) - hashText(`order:${level.id}:${steps.length}:${b}`));
       steps.push({ wordId, choices });
     }
@@ -41,13 +42,15 @@ function readSave() {
       unlockedLevel: Math.max(0, Math.min(levels.length - 1, Number(saved.unlockedLevel) || 0)),
       rewards: Array.isArray(saved.rewards) ? saved.rewards.filter((id) => rewardById.has(id)) : [],
       completed: Array.isArray(saved.completed) ? saved.completed.filter((id) => levels.some((level) => level.id === id)) : [],
+      minedLevels: Array.isArray(saved.minedLevels) ? saved.minedLevels.filter((id) => levels.some((level) => level.id === id)) : [],
+      emeralds: Math.max(0, Number(saved.emeralds) || 0),
       currentLevel: savedLevel,
       currentStep: Number.isInteger(saved.currentStep) && saved.currentStep >= 0 ? Math.min(saved.currentStep, levels[savedLevel].steps.length - 1) : 0,
       equipped: normalizeEquipment(saved.equipped),
       soundEnabled: saved.soundEnabled !== false
     };
   } catch {
-    return { characterId: null, unlockedLevel: 0, rewards: [], completed: [], currentLevel: 0, currentStep: 0, equipped: [], soundEnabled: true };
+    return { characterId: null, unlockedLevel: 0, rewards: [], completed: [], minedLevels: [], emeralds: 0, currentLevel: 0, currentStep: 0, equipped: [], soundEnabled: true };
   }
 }
 
@@ -71,8 +74,8 @@ function normalizeEquipment(ids) {
 }
 
 function persist() {
-  const { characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped, soundEnabled } = state;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ characterId, unlockedLevel, rewards: earned, completed, currentLevel, currentStep, equipped, soundEnabled })); }
+  const { characterId, unlockedLevel, rewards: earned, completed, minedLevels, emeralds, currentLevel, currentStep, equipped, soundEnabled } = state;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ characterId, unlockedLevel, rewards: earned, completed, minedLevels, emeralds, currentLevel, currentStep, equipped, soundEnabled })); }
   catch { /* The game remains playable when private browsing blocks storage. */ }
 }
 
@@ -151,26 +154,34 @@ function renderMap() {
       return `<article class="world-card ${locked ? 'is-locked' : ''} ${done ? 'is-done' : ''} ${level.secret ? 'is-secret' : ''}" style="--world-color:${escapeHtml(level.color)}">
         <div class="world-number">${done ? '✓' : locked ? '🔒' : String(index + 1).padStart(2, '0')}</div>
         <div class="world-icon">${escapeHtml(cardIcon)}</div>
-        <div class="world-copy"><p class="eyebrow">${escapeHtml(cardPlace)}</p><h2>${escapeHtml(cardTitle)}</h2><p>${escapeHtml(cardGoal)}</p><div class="world-progress">${level.steps.map((_, stepIndex) => `<i class="${done || (index === state.currentLevel && stepIndex < state.currentStep) ? 'filled' : ''}"></i>`).join('')}</div></div>
+        <div class="world-copy"><p class="eyebrow">${escapeHtml(cardPlace)}${!locked ? ` · ${escapeHtml(level.difficultyLabel || '')}` : ''}</p><h2>${escapeHtml(cardTitle)}</h2><p>${escapeHtml(cardGoal)}</p><div class="world-progress">${level.steps.map((_, stepIndex) => `<i class="${done || (index === state.currentLevel && stepIndex < state.currentStep) ? 'filled' : ''}"></i>`).join('')}</div></div>
         <button class="button ${locked ? 'button-muted' : 'button-small'}" data-action="start-level" data-index="${index}" ${locked ? 'disabled' : ''}>${locked ? 'Скоро' : done ? 'Сыграть ещё' : index === state.currentLevel && state.currentStep > 0 ? 'Продолжить' : 'В путь'}</button>
       </article>`;
     }).join('')}</div>
   </section>`;
 }
 
+function getMission(level, index) {
+  return level.expeditions?.[index] || {
+    title: index === 0 ? 'Заряди портал' : 'Открой сундук',
+    story: index === 0 ? `${level.goal}. Найди первые пять слов!` : 'Ещё пять слов — и сокровище твоё!'
+  };
+}
+
 function renderAdventureScene(level, word, mission) {
-  if (state.currentLevel !== 0 || !mission) return '';
+  const isMined = state.minedLevels.includes(level.id);
   const found = Math.min(level.steps.length, state.currentStep + (state.feedback === 'correct' ? 1 : 0));
   const crystals = Array.from({ length: level.steps.length }, (_, index) => `<i class="${index < found ? 'is-lit' : ''}"></i>`).join('');
-  return `<section class="adventure-scene ${state.feedback === 'correct' ? 'is-correct' : ''}" aria-label="${escapeHtml(mission.title)}">
+  return `<section class="adventure-scene world-${escapeHtml(level.sceneTheme || level.id)} ${state.feedback === 'correct' ? 'is-correct' : ''}" aria-label="${escapeHtml(mission.title)}">
     <div class="scene-sun"></div><div class="scene-cloud cloud-a"></div><div class="scene-cloud cloud-b"></div>
     <div class="scene-ridge ridge-a"></div><div class="scene-ridge ridge-b"></div><div class="scene-ground"></div>
     <div class="scene-portal"><img src="./assets/scenes/portal.svg" alt="Портал" draggable="false"><div class="portal-crystals">${crystals}</div></div>
     <div class="scene-treasure"><img src="./assets/scenes/treasure-chest.svg" alt="Сундук с сокровищем" draggable="false"></div>
+    <button class="mine-block ${isMined ? 'is-mined' : ''}" data-action="mine-block" aria-label="${isMined ? 'Найден изумруд' : 'Добыть блок и найти изумруд'}" ${isMined ? 'disabled' : ''}>${isMined ? '💎' : '🟩'}<small>${isMined ? 'ИЗУМРУД' : 'ДОБЫТЬ'}</small></button>
     <div class="adventure-mob" style="--hero-color:${escapeHtml(hero().color)}"><div class="adventure-mob-art">${avatarContent(hero())}</div><span>${escapeHtml(hero().name)}</span></div>
     <div class="scene-word-burst">${wordArt(word)}<b>+1</b></div>
     <div class="scene-speech">${state.feedback === 'correct' ? 'Кристалл загорелся!' : escapeHtml(mission.story)}</div>
-    <div class="scene-counter"><span>КРИСТАЛЛЫ</span><strong>${found} / ${level.steps.length}</strong></div>
+    <div class="scene-counter"><span>КРИСТАЛЛЫ</span><strong>${found} / ${level.steps.length}</strong><small>💎 ${state.emeralds}</small></div>
   </section>`;
 }
 
@@ -180,10 +191,10 @@ function renderPlay() {
   const word = words[step.wordId];
   const activeHero = hero();
   const missionIndex = Math.floor(state.currentStep / 5);
-  const mission = level.expeditions?.[missionIndex];
+  const mission = getMission(level, missionIndex);
   const stepInMission = (state.currentStep % 5) + 1;
   const completedInProgress = mission ? stepInMission - 1 : state.currentStep;
-  const progress = ((completedInProgress + (state.feedback === 'correct' ? 1 : 0)) / (mission ? 5 : level.steps.length)) * 100;
+  const progress = ((completedInProgress + (state.feedback === 'correct' ? 1 : 0)) / 5) * 100;
   let readingCard = '';
   if (level.mode === 'phrase') {
     readingCard = `<div class="reading-card phrase-card"><span class="reading-label">КОРОТКАЯ ПОДСКАЗКА</span><p>${escapeHtml(step.phrase)}</p><button class="listen-button" data-action="speak" data-text="${escapeHtml(step.phrase)}">🔊 Послушать фразу</button></div>`;
@@ -196,9 +207,9 @@ function renderPlay() {
   const answer = state.feedback === 'correct' ? word.id : null;
   return `<section class="play-layout">
     <div class="play-topline"><button class="back-button" data-action="open-map">← Карта</button><div class="level-label">${escapeHtml(level.icon)} ${escapeHtml(level.title)}</div><div class="play-tools"><button class="help-pill" data-action="show-hint">💡 Подсказка</button><button class="sound-pill" data-action="toggle-sound" aria-label="${state.soundEnabled ? 'Выключить звуки' : 'Включить звуки'}" aria-pressed="${state.soundEnabled}">${state.soundEnabled ? '🔊' : '🔇'}</button></div></div>
-    <div class="progress-track" aria-label="Слово ${mission ? stepInMission : state.currentStep + 1} из ${mission ? 5 : level.steps.length}"><span style="width:${progress}%"></span></div>
-    ${mission ? `<div class="expedition-label">ВЫЛАЗКА ${missionIndex + 1} ИЗ 2 · СЛОВО ${stepInMission} ИЗ 5</div>` : ''}
-    <div class="play-heading"><p class="eyebrow">${mission ? `МИССИЯ: ${escapeHtml(mission.title)}` : `ЗАДАНИЕ ${state.currentStep + 1} ИЗ ${level.steps.length}`}</p><h1>${mission ? 'Помоги открыть портал!' : level.mode === 'phrase' ? 'Кого ищем?' : 'Что нужно найти?'}</h1><p>${mission ? 'Прочитай слово — портал зажжёт ещё один кристалл.' : level.mode === 'phrase' ? 'Прочитай подсказку и выбери картинку.' : 'Прочитай слово и помоги другу.'}</p></div>
+    <div class="progress-track" aria-label="Слово ${stepInMission} из 5"><span style="width:${progress}%"></span></div>
+    <div class="expedition-label">ВЫЛАЗКА ${missionIndex + 1} ИЗ 2 · СЛОВО ${stepInMission} ИЗ 5</div>
+    <div class="play-heading"><p class="eyebrow">МИССИЯ: ${escapeHtml(mission.title)}</p><h1>${missionIndex === 0 ? 'Помоги открыть портал!' : 'Открой сундук с сокровищем!'}</h1><p>Прочитай слово — мир ответит яркой вспышкой.</p></div>
     ${renderAdventureScene(level, word, mission)}
     ${readingCard}
     ${state.hintVisible || level.hintsOnStart ? `<div class="hint-box" role="status">💬 ${escapeHtml(word.hint)}</div>` : ''}
@@ -206,8 +217,8 @@ function renderPlay() {
       const choice = words[id];
       const isAnswer = answer === id;
       const disabled = Boolean(state.feedback);
-      return `<button class="choice-card ${isAnswer ? 'is-correct' : ''} ${disabled && !isAnswer ? 'is-dimmed' : ''}" data-action="answer" data-id="${escapeHtml(id)}" ${disabled ? 'disabled' : ''}>
-        <span class="choice-picture">${wordArt(choice)}</span><span class="choice-word">${escapeHtml(choice.text)}</span>
+      return `<button class="choice-card ${isAnswer ? 'is-correct' : ''} ${level.choiceLabels === false ? 'labels-hidden' : ''} ${disabled && !isAnswer ? 'is-dimmed' : ''}" data-action="answer" data-id="${escapeHtml(id)}" aria-label="${escapeHtml(choice.text)}" ${disabled ? 'disabled' : ''}>
+        <span class="choice-picture">${wordArt(choice)}</span><span class="choice-word">${level.choiceLabels === false ? '❔' : escapeHtml(choice.text)}</span>
       </button>`;
     }).join('')}</div>
     <div class="feedback-area" aria-live="polite">${state.feedback === 'correct'
@@ -239,7 +250,7 @@ function renderComplete() {
 function renderCheckpoint() {
   const level = currentLevel();
   const missionIndex = Math.max(0, Math.floor(state.currentStep / 5) - 1);
-  const nextMission = level.expeditions?.[missionIndex + 1];
+  const nextMission = getMission(level, missionIndex + 1);
   const reward = state.lastRewards.map((id) => rewardById.get(id)).find(Boolean);
   return `<section class="checkpoint-card">
     <div class="checkpoint-chest"><img src="./assets/scenes/treasure-chest-open.svg" alt="Открытый сундук" draggable="false"><span>✦ ✨ ✦</span></div>
@@ -247,7 +258,7 @@ function renderCheckpoint() {
     <h1>Портал уже светится!</h1>
     <p class="checkpoint-copy">Пять слов зажгли кристаллы. Можно продолжить сейчас или вернуться к карте.</p>
     ${reward ? `<div class="reward-reveal"><span>${rewardArt(reward)}</span><div><small>НАХОДКА ИЗ СУНДУКА</small><strong>${escapeHtml(reward.name)}</strong></div></div>` : ''}
-    <div class="checkpoint-next"><span>ДАЛЬШЕ</span><strong>${escapeHtml(nextMission?.title || 'Следующая вылазка')}</strong><small>Ещё пять коротких слов</small></div>
+    <div class="checkpoint-next"><span>ДАЛЬШЕ</span><strong>${escapeHtml(nextMission.title)}</strong><small>Ещё пять слов и новая находка</small></div>
     <div class="complete-actions"><button class="button button-primary" data-action="continue-expedition">Продолжить вылазку <span>→</span></button><button class="button button-quiet" data-action="open-map">Сделать привал</button></div>
   </section>`;
 }
@@ -287,7 +298,7 @@ function advanceAfterCorrect() {
     finishLevel();
     return;
   }
-  if (state.currentLevel === 0 && state.currentStep === 5) {
+  if (state.currentStep % 5 === 0) {
     finishCheckpoint();
     return;
   }
@@ -397,8 +408,15 @@ app.addEventListener('click', (event) => {
     state.screen = 'play'; state.feedback = null; state.hintVisible = Boolean(currentLevel().hintsOnStart); render();
   } else if (action === 'toggle-sound') {
     state.soundEnabled = !state.soundEnabled; persist(); render();
-  }
-  else if (action === 'answer') {
+  } else if (action === 'mine-block') {
+    const levelId = currentLevel().id;
+    if (!state.minedLevels.includes(levelId)) {
+      state.minedLevels.push(levelId);
+      state.emeralds += 1;
+      persist(); render(); announce('Блок добыт! Ты нашёл изумруд!');
+      if (state.soundEnabled && 'vibrate' in navigator) navigator.vibrate([35, 25, 55]);
+    }
+  } else if (action === 'answer') {
     if (state.feedback) return;
     state.feedback = id === currentStep().wordId ? 'correct' : 'wrong';
     state.hintVisible = state.feedback === 'wrong' && Boolean(currentLevel().hintsOnStart);
