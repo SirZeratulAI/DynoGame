@@ -1,64 +1,108 @@
-// Vocabulary lives outside the game logic. Add entries with unique ids and reuse them in level steps.
-export const words = {
-  kot: { id: 'kot', text: 'КОТ', syllables: ['КОТ'], image: '🐈', hint: 'Он мурлычет и любит спать.' },
-  dom: { id: 'dom', text: 'ДОМ', syllables: ['ДОМ'], image: '🏠', hint: 'Здесь живут и отдыхают.' },
-  mak: { id: 'mak', text: 'МАК', syllables: ['МАК'], image: '🌺', hint: 'Красный цветок в поле.' },
-  sok: { id: 'sok', text: 'СОК', syllables: ['СОК'], image: '🧃', hint: 'Его пьют из стакана.' },
-  kotik: { id: 'kotik', text: 'КОТИК', syllables: ['КО', 'ТИК'], image: '🐱', hint: 'Маленький пушистый друг.' },
-  reka: { id: 'reka', text: 'РЕКА', syllables: ['РЕ', 'КА'], image: '🏞️', hint: 'Вода течёт между берегами.' },
-  lisa: { id: 'lisa', text: 'ЛИСА', syllables: ['ЛИ', 'СА'], image: '🦊', hint: 'Рыжая жительница леса.' },
-  luna: { id: 'luna', text: 'ЛУНА', syllables: ['ЛУ', 'НА'], image: '🌙', hint: 'Она светит ночью.' },
-  robot: { id: 'robot', text: 'РОБОТ', syllables: ['РО', 'БОТ'], image: '🤖', hint: 'Механический помощник.' },
-  kometa: { id: 'kometa', text: 'КОМЕТА', syllables: ['КО', 'МЕ', 'ТА'], image: '☄️', hint: 'Она летит по небу с хвостом.' },
-  korova: { id: 'korova', text: 'КОРОВА', syllables: ['КО', 'РО', 'ВА'], image: '🐄', hint: 'Большое домашнее животное.' },
-  raketa: { id: 'raketa', text: 'РАКЕТА', syllables: ['РА', 'КЕ', 'ТА'], image: '🚀', hint: 'На ней летят в космос.' }
-};
+// Keep vocabulary, syllables and hints here. Level flow and answer-choice logic live in app.js.
+const entries = [
+  // World 1: familiar one-syllable words
+  ['kot', 'КОТ', ['КОТ'], '🐈', 'Он мурлычет и любит спать.'],
+  ['dom', 'ДОМ', ['ДОМ'], '🏠', 'Здесь живут и отдыхают.'],
+  ['luk', 'ЛУК', ['ЛУК'], '🧅', 'Овощ, который бывает острым.'],
+  ['mak', 'МАК', ['МАК'], '🌺', 'Красный цветок в поле.'],
+  ['son', 'СОН', ['СОН'], '💤', 'Он приходит ночью.'],
+  ['rak', 'РАК', ['РАК'], '🦀', 'Он ходит боком у воды.'],
+  ['zhuk', 'ЖУК', ['ЖУК'], '🐞', 'Маленький житель травы.'],
+  ['myod', 'МЁД', ['МЁД'], '🍯', 'Сладкое лакомство от пчёл.'],
+  ['shar', 'ШАР', ['ШАР'], '🎈', 'Круглый, бывает воздушным.'],
+  ['nos', 'НОС', ['НОС'], '👃', 'Он помогает чувствовать запахи.'],
+  // World 2: familiar two-syllable words
+  ['kotik', 'КОТИК', ['КО', 'ТИК'], '🐱', 'Маленький пушистый друг.'],
+  ['lisa', 'ЛИСА', ['ЛИ', 'СА'], '🦊', 'Рыжая жительница леса.'],
+  ['luna', 'ЛУНА', ['ЛУ', 'НА'], '🌙', 'Она светит ночью.'],
+  ['reka', 'РЕКА', ['РЕ', 'КА'], '🏞️', 'Вода течёт между берегами.'],
+  ['ryba', 'РЫБА', ['РЫ', 'БА'], '🐟', 'Она живёт и плавает в воде.'],
+  ['ruka', 'РУКА', ['РУ', 'КА'], '✋', 'Ею можно помахать другу.'],
+  ['noga', 'НОГА', ['НО', 'ГА'], '🦵', 'Она помогает ходить.'],
+  ['roza', 'РОЗА', ['РО', 'ЗА'], '🌹', 'Душистый цветок с лепестками.'],
+  ['slon', 'СЛОН', ['СЛОН'], '🐘', 'Большой зверь с длинным хоботом.'],
+  ['mishka', 'МИШКА', ['МИШ', 'КА'], '🧸', 'Мягкий игрушечный медвежонок.'],
+  ['panda', 'ПАНДА', ['ПАН', 'ДА'], '🐼', 'Чёрно-белый медведь любит бамбук.'],
+  // World 3: three and four syllables, with a clue always visible
+  ['moloko', 'МОЛОКО', ['МО', 'ЛО', 'КО'], '🥛', 'Белый напиток, который дают коровы.'],
+  ['magazin', 'МАГАЗИН', ['МА', 'ГА', 'ЗИН'], '🏪', 'Туда идут за покупками.'],
+  ['cherepaha', 'ЧЕРЕПАХА', ['ЧЕ', 'РЕ', 'ПА', 'ХА'], '🐢', 'Она носит свой домик на спине.'],
+  ['pomidor', 'ПОМИДОР', ['ПО', 'МИ', 'ДОР'], '🍅', 'Красный овощ для салата.'],
+  ['telefon', 'ТЕЛЕФОН', ['ТЕ', 'ЛЕ', 'ФОН'], '📱', 'По нему звонят друзьям.'],
+  ['velosiped', 'ВЕЛОСИПЕД', ['ВЕ', 'ЛО', 'СИ', 'ПЕД'], '🚲', 'На нём едут, крутя педали.'],
+  ['soroka', 'СОРОКА', ['СО', 'РО', 'КА'], '🐦', 'Бело-чёрная птица любит блестящее.'],
+  ['mashina', 'МАШИНА', ['МА', 'ШИ', 'НА'], '🚙', 'У неё есть колёса и руль.'],
+  ['karamel', 'КАРАМЕЛЬ', ['КА', 'РА', 'МЕЛЬ'], '🍬', 'Сладкая конфета золотистого цвета.'],
+  ['parashyut', 'ПАРАШЮТ', ['ПА', 'РА', 'ШЮТ'], '🪂', 'Он помогает мягко спуститься с неба.'],
+  // World 4: longer words and a new set of pictures
+  ['piramida', 'ПИРАМИДА', ['ПИ', 'РА', 'МИ', 'ДА'], '🔺', 'Высокая постройка с треугольными сторонами.'],
+  ['kukuruz', 'КУКУРУЗА', ['КУ', 'КУ', 'РУ', 'ЗА'], '🌽', 'Жёлтые зёрнышки растут початком.'],
+  ['baraban', 'БАРАБАН', ['БА', 'РА', 'БАН'], '🥁', 'По нему стучат палочками.'],
+  ['samokat', 'САМОКАТ', ['СА', 'МО', 'КАТ'], '🛴', 'На нём едут, отталкиваясь ногой.'],
+  ['korablik', 'КОРАБЛИК', ['КО', 'РАБ', 'ЛИК'], '⛵', 'Он плывёт по воде с парусом.'],
+  ['vorobey', 'ВОРОБЕЙ', ['ВО', 'РО', 'БЕЙ'], '🐤', 'Маленькая городская птичка.'],
+  ['ogurets', 'ОГУРЕЦ', ['О', 'ГУ', 'РЕЦ'], '🥒', 'Зелёный хрустящий овощ.'],
+  ['mandarin', 'МАНДАРИН', ['МАН', 'ДА', 'РИН'], '🍊', 'Оранжевый фрукт пахнет праздником.'],
+  ['begemot', 'БЕГЕМОТ', ['БЕ', 'ГЕ', 'МОТ'], '🦛', 'Большой зверь любит воду.'],
+  ['kukushka', 'КУКУШКА', ['КУ', 'КУШ', 'КА'], '🕊️', 'Лесная птица подсказывает время своим голосом.'],
+  // World 5: confident reading before the hidden portal
+  ['akvarium', 'АКВАРИУМ', ['АК', 'ВА', 'РИ', 'УМ'], '🐠', 'Стеклянный дом для рыбок.'],
+  ['kapibara', 'КАПИБАРА', ['КА', 'ПИ', 'БА', 'РА'], '🦫', 'Самый большой грызун любит плавать.'],
+  ['kosmonavt', 'КОСМОНАВТ', ['КОС', 'МО', 'НАВТ'], '🧑‍🚀', 'Он летает в космос.'],
+  ['parovoz', 'ПАРОВОЗ', ['ПА', 'РО', 'ВОЗ'], '🚂', 'Он едет по рельсам и пускает пар.'],
+  ['krokodil', 'КРОКОДИЛ', ['КРО', 'КО', 'ДИЛ'], '🐊', 'Зелёный зубастый житель реки.'],
+  ['popugay', 'ПОПУГАЙ', ['ПО', 'ПУ', 'ГАЙ'], '🦜', 'Яркая птица умеет повторять слова.'],
+  ['televizor', 'ТЕЛЕВИЗОР', ['ТЕ', 'ЛЕ', 'ВИ', 'ЗОР'], '📺', 'В нём смотрят мультфильмы.'],
+  ['snezhinka', 'СНЕЖИНКА', ['СНЕ', 'ЖИН', 'КА'], '❄️', 'Она тихо падает зимой с неба.'],
+  ['karandash', 'КАРАНДАШ', ['КА', 'РАН', 'ДАШ'], '✏️', 'Им рисуют и пишут.'],
+  ['domovenok', 'ДОМОВЁНОК', ['ДО', 'МО', 'ВЁ', 'НОК'], '🧚', 'Маленький сказочный хранитель дома.'],
+  // Secret teleport bonus: a fresh set for exploring the portal
+  ['chocolate', 'ШОКОЛАД', ['ШО', 'КО', 'ЛАД'], '🍫', 'Сладкое угощение из какао.'],
+  ['buterbrod', 'БУТЕРБРОД', ['БУ', 'ТЕР', 'БРОД'], '🥪', 'Хлеб с чем-нибудь вкусным сверху.'],
+  ['chameleon', 'ХАМЕЛЕОН', ['ХА', 'МЕ', 'ЛЕ', 'ОН'], '🦎', 'Ящерица может менять цвет.'],
+  ['salamandra', 'САЛАМАНДРА', ['СА', 'ЛА', 'МАН', 'ДРА'], '🦎', 'Сказочная ящерица с ярким хвостом.'],
+  ['pobeditel', 'ПОБЕДИТЕЛЬ', ['ПО', 'БЕ', 'ДИ', 'ТЕЛЬ'], '🏆', 'Так называют того, кто справился.'],
+  ['priklyuchenie', 'ПРИКЛЮЧЕНИЕ', ['ПРИ', 'КЛЮ', 'ЧЕ', 'НИЕ'], '🗺️', 'Интересное путешествие с открытиями.'],
+  ['volshebstvo', 'ВОЛШЕБСТВО', ['ВОЛ', 'ШЕБ', 'СТВО'], '✨', 'Что-то удивительное и сказочное.'],
+  ['puteshestvie', 'ПУТЕШЕСТВИЕ', ['ПУ', 'ТЕ', 'ШЕ', 'СТВИ', 'Е'], '🧭', 'Дорога в новые и незнакомые места.'],
+  ['chudesnyy', 'ЧУДЕСНЫЙ', ['ЧУ', 'ДЕС', 'НЫЙ'], '🌟', 'Очень хороший и удивительный.'],
+  ['kosmicheskiy', 'КОСМИЧЕСКИЙ', ['КОС', 'МИ', 'ЧЕС', 'КИЙ'], '🌌', 'Такой бывает далёкий звёздный мир.']
+];
 
-// Every step points to a correct word and three picture choices. Change the content here, not in app code.
+export const words = Object.fromEntries(entries.map(([id, text, syllables, image, hint]) => [
+  id, { id, text, syllables, image, hint }
+]));
+
 export const levels = [
   {
-    id: 'meadow', title: 'Зелёные холмы', place: 'Равнина блоков', icon: '🌿', color: '#a9db83',
-    goal: 'Помоги найти знакомые вещи', rewardId: 'leaf-cap', mode: 'word',
-    steps: [
-      { wordId: 'kot', choices: ['kot', 'dom', 'mak'] },
-      { wordId: 'dom', choices: ['dom', 'sok', 'kot'] },
-      { wordId: 'mak', choices: ['mak', 'sok', 'dom'] }
-    ]
+    id: 'meadow', title: 'Зелёные холмы', place: 'Равнина блоков', icon: '🌿', color: '#b8f16d',
+    goal: 'Самые короткие и знакомые слова', rewardIds: ['leaf-cap', 'wood-pickaxe'], mode: 'word',
+    wordIds: ['kot', 'dom', 'luk', 'mak', 'son', 'rak', 'zhuk', 'myod', 'shar', 'nos']
   },
   {
-    id: 'river', title: 'Шумная речка', place: 'Берег речки', icon: '💧', color: '#7ccce3',
-    goal: 'Собери слово по слогам', rewardId: 'river-boots', mode: 'syllables',
-    steps: [
-      { wordId: 'kotik', choices: ['kotik', 'lisa', 'luna'] },
-      { wordId: 'reka', choices: ['reka', 'lisa', 'robot'] },
-      { wordId: 'lisa', choices: ['lisa', 'luna', 'reka'] }
-    ]
+    id: 'river', title: 'Шумная речка', place: 'Берег речки', icon: '💧', color: '#55d9f3',
+    goal: 'Знакомые слова из двух частей', rewardIds: ['river-boots', 'diamond-helmet'], mode: 'syllables',
+    wordIds: ['kotik', 'lisa', 'luna', 'reka', 'ryba', 'ruka', 'noga', 'roza', 'mishka', 'panda']
   },
   {
-    id: 'forest', title: 'Шёпотный лес', place: 'Тёмный лес', icon: '🌲', color: '#80c6a0',
-    goal: 'Найди героя по короткой фразе', rewardId: 'forest-backpack', mode: 'phrase',
-    steps: [
-      { wordId: 'luna', choices: ['luna', 'kotik', 'reka'], phrase: 'Найди ночное небо.' },
-      { wordId: 'robot', choices: ['robot', 'kometa', 'korova'], phrase: 'Позови железного друга.' },
-      { wordId: 'korova', choices: ['korova', 'raketa', 'robot'], phrase: 'Найди большого друга.' }
-    ]
+    id: 'forest', title: 'Шёпотный лес', place: 'Тёмный лес', icon: '🌲', color: '#75e69a',
+    goal: 'Длинные слова по цветным слогам', rewardIds: ['forest-backpack', 'golden-elytra'], mode: 'syllables', hintsOnStart: true,
+    wordIds: ['moloko', 'magazin', 'cherepaha', 'pomidor', 'telefon', 'velosiped', 'soroka', 'mashina', 'karamel', 'parashyut']
   },
   {
-    id: 'cave', title: 'Звонкая пещера', place: 'Кристальная гора', icon: '💎', color: '#b5a2df',
-    goal: 'Прочитай новые слова в своём темпе', rewardId: 'crystal-crown', mode: 'syllables',
-    steps: [
-      { wordId: 'kometa', choices: ['kometa', 'raketa', 'korova'] },
-      { wordId: 'raketa', choices: ['raketa', 'robot', 'kometa'] },
-      { wordId: 'robot', choices: ['robot', 'korova', 'lisa'] }
-    ]
+    id: 'cave', title: 'Звонкая пещера', place: 'Кристальная шахта', icon: '💎', color: '#bf9cff',
+    goal: 'Ещё десять слов и новые находки', rewardIds: ['crystal-crown', 'diamond-pickaxe'], mode: 'syllables', hintsOnStart: true,
+    wordIds: ['piramida', 'kukuruz', 'baraban', 'samokat', 'korablik', 'vorobey', 'ogurets', 'mandarin', 'begemot', 'kukushka']
   },
   {
-    id: 'sky', title: 'Остров облаков', place: 'Небесный остров', icon: '☁️', color: '#8ec8ee',
-    goal: 'Собери слова для большого открытия', rewardId: 'sky-cape', mode: 'phrase',
-    steps: [
-      { wordId: 'raketa', choices: ['raketa', 'kometa', 'kotik'], phrase: 'Найди корабль для полёта.' },
-      { wordId: 'kometa', choices: ['kometa', 'korova', 'luna'], phrase: 'Найди звезду с хвостом.' },
-      { wordId: 'luna', choices: ['luna', 'robot', 'reka'], phrase: 'Найди спутник Земли.' }
-    ]
+    id: 'sky', title: 'Остров облаков', place: 'Небесный остров', icon: '☁️', color: '#65c9ff',
+    goal: 'Ты уже умеешь читать длинные слова', rewardIds: ['sky-cape', 'netherite-chestplate'], mode: 'syllables', hintsOnStart: true,
+    wordIds: ['akvarium', 'kapibara', 'kosmonavt', 'parovoz', 'krokodil', 'popugay', 'televizor', 'snezhinka', 'karandash', 'domovenok']
+  },
+  {
+    id: 'teleport', title: 'Секретный телепорт', place: 'За фиолетовым порталом', icon: '🌀', color: '#e084ff',
+    goal: 'Бонусный мир спрятанных слов', rewardIds: ['ender-pearl', 'golden-apple'], mode: 'syllables', hintsOnStart: true,
+    secret: true, unlockAfter: 'meadow',
+    wordIds: ['chocolate', 'buterbrod', 'chameleon', 'salamandra', 'pobeditel', 'priklyuchenie', 'volshebstvo', 'puteshestvie', 'chudesnyy', 'kosmicheskiy']
   }
 ];

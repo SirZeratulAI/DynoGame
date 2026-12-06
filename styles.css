@@ -104,3 +104,68 @@ h1, h2, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .reward-reveal > span img, .reward-card > span img, .wear-badges img { width: 100%; height: 100%; object-fit: contain; }
 .reward-card > span { display: grid; place-items: center; width: 60px; height: 53px; }
+
+/* Pixel-art inventory and equipment slots */
+.inventory-window { overflow: hidden; padding: 14px; border: 6px solid #69737f; border-radius: 9px; color: #f1f3f5; background: linear-gradient(145deg, #343d49, #222b38); box-shadow: inset 0 0 0 3px #98a0a9, 0 16px 35px rgba(24,38,53,.24); }
+.inventory-titlebar { display: flex; justify-content: space-between; align-items: center; margin: -2px -2px 12px; padding: 6px 9px; color: #233242; background: #d3d8d5; font-size: 13px; font-weight: 1000; letter-spacing: 1.2px; text-shadow: 1px 1px white; }
+.inventory-level { color: #657280; font-size: 11px; letter-spacing: 0; }
+.inventory-layout { display: grid; grid-template-columns: minmax(235px, .8fr) minmax(0, 1.45fr); gap: 14px; }
+.equipment-panel { min-width: 0; padding: 10px; border: 3px solid #596573; display: grid; grid-template-columns: 1fr .95fr; align-items: center; gap: 8px; background: #34404e; }
+.equipment-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.gear-slot { min-width: 0; aspect-ratio: 1; padding: 3px; border: 3px solid #4f5965; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ced7df; background: linear-gradient(145deg, #737d89, #56616e); box-shadow: inset 3px 3px #a5aab0, inset -3px -3px #3e4854; cursor: pointer; }
+.gear-slot.is-filled { border-color: #cda347; background: linear-gradient(145deg, #a48343, #735f35); box-shadow: inset 3px 3px #e4c879, inset -3px -3px #594522; }
+.slot-art { display: grid; place-items: center; width: 34px; height: 34px; color: rgba(235,243,250,.56); font-size: 24px; }
+.slot-art img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.gear-slot small { max-width: 100%; overflow: hidden; color: #e8edf0; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+.inventory-character { position: relative; min-height: 220px; padding: 10px 6px; border: 3px solid #53606d; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--hero-color) 45%, #3b4755), #27313f 72%); }
+.character-art { width: min(112px, 100%); aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 6px 4px rgba(0,0,0,.27)); }
+.character-art img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.inventory-character strong { margin-top: 5px; color: white; font-size: 11px; text-align: center; }
+.worn-pins { position: absolute; top: 5px; right: 4px; display: flex; flex-direction: column; gap: 3px; }
+.worn-pins i { width: 26px; height: 26px; padding: 2px; border: 2px solid #e6c46c; background: #495665; font-style: normal; }
+.worn-pins img { width: 100%; height: 100%; object-fit: contain; }
+.items-panel { min-width: 0; }
+.inventory-label, .hotbar-label { margin: 0 0 6px; color: #dbe3e7; font-size: 10px; font-weight: 1000; letter-spacing: 1.5px; }
+.inventory-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.inventory-item, .inventory-empty, .hotbar-slot { position: relative; min-width: 0; aspect-ratio: 1; padding: 4px; border: 3px solid #495562; display: grid; place-items: center; background: linear-gradient(145deg, #727c88, #535e6b); box-shadow: inset 3px 3px #9ca3aa, inset -3px -3px #404a56; }
+.inventory-item { cursor: pointer; transition: transform .12s, filter .12s; }
+.inventory-item:hover { z-index: 1; transform: translateY(-2px) scale(1.05); filter: brightness(1.16); }
+.inventory-item.is-equipped { border-color: #e7c05b; background: linear-gradient(145deg, #a7833c, #70582e); box-shadow: inset 3px 3px #f0d484, inset -3px -3px #5d4825; }
+.inventory-item > span { width: 100%; height: 100%; display: grid; place-items: center; }
+.inventory-item img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(1px 2px rgba(20,25,30,.35)); }
+.inventory-item > i { position: absolute; top: -4px; right: -3px; color: #fff6bd; font-size: 11px; font-style: normal; font-weight: 1000; text-shadow: 1px 1px #343d49; }
+.inventory-empty { opacity: .76; }
+.hotbar-label { margin-top: 12px; }
+.hotbar { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.hotbar-slot { min-height: 38px; padding: 3px; }
+.hotbar-slot.is-equipped { border-color: #f0cf69; }
+.hotbar-slot img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.reward-reveal-grid { width: min(540px,100%); margin: 17px auto 23px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.reward-reveal-grid .reward-reveal { width: 100%; margin: 0; padding: 9px 10px; gap: 8px; }
+.reward-reveal-grid .reward-reveal > span { flex: 0 0 auto; width: 45px; height: 45px; }
+.reward-reveal-grid .reward-reveal strong { font-size: 12px; }
+.world-progress i { flex: 1; width: auto; max-width: 30px; }
+.world-card.is-secret:not(.is-locked) { border-color: #d492fa; background: linear-gradient(110deg, #fff, #f8e9ff 60%, #e8d8ff); box-shadow: 0 0 0 3px rgba(190,107,242,.12), 0 8px 25px rgba(124,68,170,.11); }
+.world-card.is-secret .world-icon { animation: portal-glow 2.2s ease-in-out infinite; }
+@keyframes portal-glow { 50% { box-shadow: 0 0 24px rgba(196,101,255,.55); transform: scale(1.08); } }
+@media (max-width: 760px) {
+  .inventory-layout { grid-template-columns: 1fr; }
+  .equipment-panel { grid-template-columns: minmax(145px,.8fr) 1fr; }
+  .inventory-character { min-height: 205px; }
+  .inventory-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+@media (max-width: 480px) {
+  .inventory-window { padding: 8px; border-width: 4px; }
+  .equipment-panel { grid-template-columns: 1fr 1fr; gap: 5px; padding: 7px; }
+  .equipment-slots { gap: 4px; }
+  .inventory-character { min-height: 175px; }
+  .character-art { width: min(104px,100%); }
+  .gear-slot small { font-size: 7px; }
+  .slot-art { width: 29px; height: 29px; }
+  .inventory-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+  .inventory-item, .inventory-empty { border-width: 2px; padding: 3px; }
+  .hotbar { gap: 3px; }
+  .hotbar-slot { min-height: 31px; border-width: 2px; }
+  .reward-reveal-grid { grid-template-columns: 1fr; }
+  .world-progress i { max-width: 16px; }
+}

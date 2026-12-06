@@ -1,5 +1,5 @@
 import { characters } from './data/characters.js';
-import { levels, words } from './data/words.js';
+import { levels as levelDefinitions, words } from './data/words.js';
 import { rewards } from './data/rewards.js';
 
 const SAVE_KEY = 'wordwalkers.save.v1';
@@ -7,6 +7,30 @@ const app = document.querySelector('#app');
 const toast = document.querySelector('#toast');
 const rewardById = new Map(rewards.map((item) => [item.id, item]));
 const characterById = new Map(characters.map((item) => [item.id, item]));
+
+function hashText(value) {
+  let hash = 2166136261;
+  for (const char of value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
+function buildLevels(definitions) {
+  return definitions.map((level) => {
+    const steps = [];
+    for (const wordId of level.wordIds) {
+      const recentChoices = new Set(steps.slice(-2).flatMap((step) => step.choices));
+      let distractors = level.wordIds.filter((candidateId) => candidateId !== wordId && !recentChoices.has(candidateId));
+      if (distractors.length < 2) distractors = level.wordIds.filter((candidateId) => candidateId !== wordId);
+      distractors.sort((a, b) => hashText(`${level.id}:${steps.length}:${a}`) - hashText(`${level.id}:${steps.length}:${b}`));
+      const choices = [wordId, ...distractors.slice(0, 2)];
+      choices.sort((a, b) => hashText(`order:${level.id}:${steps.length}:${a}`) - hashText(`order:${level.id}:${steps.length}:${b}`));
+      steps.push({ wordId, choices });
+    }
+    return { ...level, steps };
+  });
+}
+
+const levels = buildLevels(levelDefinitions);
 
 function readSave() {
   try {
@@ -114,12 +138,18 @@ function renderMap() {
   return `<section class="page-section">
     <div class="page-heading"><div><p class="eyebrow">КАРТА ПРИКЛЮЧЕНИЙ</p><h1>Куда отправимся?</h1><p class="intro">Открывай новые места маленькими шагами.</p></div><div class="hero-chip" style="--hero-color:${escapeHtml(activeHero.color)}"><span>${avatarContent(activeHero)}</span>${escapeHtml(activeHero.name)}</div></div>
     <div class="world-map">${levels.map((level, index) => {
-      const locked = index > state.unlockedLevel;
+      const locked = level.secret
+        ? !state.completed.includes(level.unlockAfter)
+        : index > state.unlockedLevel;
       const done = state.completed.includes(level.id);
-      return `<article class="world-card ${locked ? 'is-locked' : ''} ${done ? 'is-done' : ''}" style="--world-color:${escapeHtml(level.color)}">
+      const cardTitle = level.secret && locked ? '???' : level.title;
+      const cardPlace = level.secret && locked ? 'Секретная область' : level.place;
+      const cardGoal = level.secret && locked ? 'Говорят, где-то рядом есть портал…' : level.goal;
+      const cardIcon = level.secret && locked ? '❔' : level.icon;
+      return `<article class="world-card ${locked ? 'is-locked' : ''} ${done ? 'is-done' : ''} ${level.secret ? 'is-secret' : ''}" style="--world-color:${escapeHtml(level.color)}">
         <div class="world-number">${done ? '✓' : locked ? '🔒' : String(index + 1).padStart(2, '0')}</div>
-        <div class="world-icon">${escapeHtml(level.icon)}</div>
-        <div class="world-copy"><p class="eyebrow">${escapeHtml(level.place)}</p><h2>${escapeHtml(level.title)}</h2><p>${escapeHtml(level.goal)}</p><div class="world-progress">${level.steps.map((_, stepIndex) => `<i class="${done || (index === state.currentLevel && stepIndex < state.currentStep) ? 'filled' : ''}"></i>`).join('')}</div></div>
+        <div class="world-icon">${escapeHtml(cardIcon)}</div>
+        <div class="world-copy"><p class="eyebrow">${escapeHtml(cardPlace)}</p><h2>${escapeHtml(cardTitle)}</h2><p>${escapeHtml(cardGoal)}</p><div class="world-progress">${level.steps.map((_, stepIndex) => `<i class="${done || (index === state.currentLevel && stepIndex < state.currentStep) ? 'filled' : ''}"></i>`).join('')}</div></div>
         <button class="button ${locked ? 'button-muted' : 'button-small'}" data-action="start-level" data-index="${index}" ${locked ? 'disabled' : ''}>${locked ? 'Скоро' : done ? 'Сыграть ещё' : index === state.currentLevel && state.currentStep > 0 ? 'Продолжить' : 'В путь'}</button>
       </article>`;
     }).join('')}</div>
@@ -131,7 +161,7 @@ function renderPlay() {
   const step = currentStep();
   const word = words[step.wordId];
   const activeHero = hero();
-  const progress = (state.currentStep / level.steps.length) * 100;
+  const progress = ((state.currentStep + (state.feedback === 'correct' ? 1 : 0)) / level.steps.length) * 100;
   let readingCard = '';
   if (level.mode === 'phrase') {
     readingCard = `<div class="reading-card phrase-card"><span class="reading-label">КОРОТКАЯ ПОДСКАЗКА</span><p>${escapeHtml(step.phrase)}</p><button class="listen-button" data-action="speak" data-text="${escapeHtml(step.phrase)}">🔊 Послушать фразу</button></div>`;
@@ -147,7 +177,7 @@ function renderPlay() {
     <div class="progress-track" aria-label="Задание ${state.currentStep + 1} из ${level.steps.length}"><span style="width:${progress}%"></span></div>
     <div class="play-heading"><p class="eyebrow">ЗАДАНИЕ ${state.currentStep + 1} ИЗ ${level.steps.length}</p><h1>${level.mode === 'phrase' ? 'Кого ищем?' : 'Что нужно найти?'}</h1><p>${level.mode === 'phrase' ? 'Прочитай подсказку и выбери картинку.' : 'Прочитай слово и помоги другу.'}</p></div>
     ${readingCard}
-    ${state.hintVisible ? `<div class="hint-box" role="status">💬 ${escapeHtml(word.hint)}</div>` : ''}
+    ${state.hintVisible || level.hintsOnStart ? `<div class="hint-box" role="status">💬 ${escapeHtml(word.hint)}</div>` : ''}
     <div class="choice-grid" aria-label="Варианты ответа">${step.choices.map((id) => {
       const choice = words[id];
       const isAnswer = answer === id;
@@ -157,7 +187,7 @@ function renderPlay() {
       </button>`;
     }).join('')}</div>
     <div class="feedback-area" aria-live="polite">${state.feedback === 'correct'
-      ? `<div class="feedback-success">✨ Отлично! Друг нашёл это.</div><button class="button button-primary" data-action="next-step">Дальше <span>→</span></button>`
+      ? `<div class="feedback-success">✨ Отлично! Следующее слово уже летит к тебе.</div>`
       : state.feedback === 'wrong'
         ? `<div class="feedback-gentle">Почти! Можно послушать слово или попробовать ещё раз.</div><div class="feedback-actions"><button class="button button-quiet" data-action="retry">Попробовать ещё</button><button class="button button-primary" data-action="reveal-hint">Дать подсказку</button></div>`
         : `<p class="tiny-encouragement">${escapeHtml(activeHero.name)} рядом — можно не торопиться.</p>`}</div>
@@ -167,16 +197,17 @@ function renderPlay() {
 
 function renderComplete() {
   const level = currentLevel();
-  const reward = rewardById.get(level.rewardId);
-  const allDone = state.completed.length === levels.length;
+  const levelRewards = (level.rewardIds || [level.rewardId]).map((id) => rewardById.get(id)).filter(Boolean);
+  const allMainDone = levels.filter((item) => !item.secret).every((item) => state.completed.includes(item.id));
+  const allDone = levels.every((item) => state.completed.includes(item.id));
   return `<section class="complete-card">
     <div class="confetti" aria-hidden="true">✦　✧　✦</div>
     <div class="complete-icon">${allDone ? '🌟' : '🎉'}</div>
-    <p class="eyebrow">${allDone ? 'ЦЕЛОЕ ПРИКЛЮЧЕНИЕ ПРОЙДЕНО' : 'НОВЫЙ МИР ОТКРЫТ'}</p>
-    <h1>${allDone ? 'Ты настоящий исследователь!' : 'Ты отлично справился!'}</h1>
-    <p class="complete-copy">${allDone ? 'Можно надеть любимые находки и отправиться в путешествие снова.' : `В ${escapeHtml(level.title)} теперь можно играть сколько захочется.`}</p>
-    ${reward ? `<div class="reward-reveal"><span>${rewardArt(reward)}</span><div><small>НОВАЯ НАХОДКА</small><strong>${escapeHtml(reward.name)}</strong></div></div>` : ''}
-    <div class="complete-actions"><button class="button button-primary" data-action="open-map">${allDone ? 'Посмотреть карту' : 'Продолжить путь'} <span>→</span></button><button class="button button-quiet" data-action="collection">Заглянуть в рюкзак</button></div>
+    <p class="eyebrow">${allDone ? 'ЦЕЛОЕ ПРИКЛЮЧЕНИЕ ПРОЙДЕНО' : allMainDone ? 'СЕКРЕТНЫЙ ПОРТАЛ ЖДЁТ' : 'НОВЫЙ МИР ОТКРЫТ'}</p>
+    <h1>${allDone ? 'Ты настоящий исследователь!' : allMainDone ? 'Пора заглянуть за портал!' : 'Ты отлично справился!'}</h1>
+    <p class="complete-copy">${allDone ? 'Можно надеть любимые находки и отправиться в путешествие снова.' : allMainDone ? 'Ты прошёл все основные миры. Бонусный телепорт уже открыт на карте.' : `В ${escapeHtml(level.title)} теперь можно играть сколько захочется.`}</p>
+    ${levelRewards.length ? `<div class="reward-reveal-grid">${levelRewards.map((reward) => `<div class="reward-reveal"><span>${rewardArt(reward)}</span><div><small>НОВАЯ НАХОДКА</small><strong>${escapeHtml(reward.name)}</strong></div></div>`).join('')}</div>` : ''}
+    <div class="complete-actions"><button class="button button-primary" data-action="open-map">${allDone ? 'Посмотреть карту' : allMainDone ? 'Открыть телепорт' : 'Продолжить путь'} <span>→</span></button><button class="button button-quiet" data-action="collection">Заглянуть в инвентарь</button></div>
   </section>`;
 }
 
@@ -184,11 +215,41 @@ function renderCollection() {
   const activeHero = hero();
   const owned = state.rewards.map((id) => rewardById.get(id)).filter(Boolean);
   const worn = state.equipped.map((id) => rewardById.get(id)).filter(Boolean);
+  const gearSlots = ['Голова', 'Тело', 'Ноги', 'Правая рука', 'Крылья', 'Спина', 'Амулет', 'Вторая рука'];
+  const slotIcon = { 'Голова': '⛑', 'Тело': '◈', 'Ноги': '▰', 'Правая рука': '⚒', 'Крылья': '✦', 'Спина': '▧', 'Амулет': '◉', 'Вторая рука': '◇' };
   return `<section class="page-section">
-    <div class="page-heading"><div><p class="eyebrow">МОИ НАХОДКИ</p><h1>Рюкзак исследователя</h1><p class="intro">Каждый предмет — воспоминание о пройденном приключении.</p></div><div class="hero-chip" style="--hero-color:${escapeHtml(activeHero.color)}"><span>${avatarContent(activeHero)}</span>${escapeHtml(activeHero.name)}</div></div>
-    <div class="wardrobe-preview"><div class="wardrobe-avatar" style="--hero-color:${escapeHtml(activeHero.color)}">${avatarContent(activeHero)}<span class="wear-badges">${worn.map((item) => `<i title="${escapeHtml(item.name)}">${rewardArt(item)}</i>`).join('')}</span></div><div><p class="eyebrow">ТВОЙ ГЕРОЙ</p><h2>${escapeHtml(activeHero.name)}</h2><p>${worn.length ? `Надето предметов: ${worn.length}. Можно выбрать по одному в каждой категории.` : 'Выбери находки, чтобы собрать костюм.'}</p></div></div>
-    ${owned.length ? `<div class="reward-grid">${owned.map((item) => `<button class="reward-card ${state.equipped.includes(item.id) ? 'is-selected' : ''}" data-action="wear" data-id="${escapeHtml(item.id)}" aria-pressed="${state.equipped.includes(item.id)}"><span>${rewardArt(item)}</span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.slot)}${state.equipped.includes(item.id) ? ' · надето' : ''}</small></button>`).join('')}</div>` : `<div class="empty-collection"><span>🧺</span><h2>Рюкзак ждёт находок</h2><p>Первый предмет появится после прохождения небольшого приключения.</p><button class="button button-primary" data-action="open-map">На карту приключений <span>→</span></button></div>`}
+    <div class="page-heading"><div><p class="eyebrow">МОИ НАХОДКИ</p><h1>Инвентарь героя</h1><p class="intro">Нажми на предмет, чтобы надеть его или убрать.</p></div><div class="hero-chip" style="--hero-color:${escapeHtml(activeHero.color)}"><span>${avatarContent(activeHero)}</span>${escapeHtml(activeHero.name)}</div></div>
+    <section class="inventory-window" aria-label="Инвентарь в блочном стиле">
+      <div class="inventory-titlebar"><span>ИНВЕНТАРЬ</span><span class="inventory-level">${owned.length} / 27</span></div>
+      <div class="inventory-layout">
+        <div class="equipment-panel"><div class="equipment-slots">${gearSlots.map((slot) => {
+          const item = worn.find((reward) => reward.slot === slot);
+          return `<button class="gear-slot ${item ? 'is-filled' : ''}" data-action="unequip-slot" data-slot="${escapeHtml(slot)}" title="${item ? `Снять: ${escapeHtml(item.name)}` : slot}"><span class="slot-art">${item ? rewardArt(item) : escapeHtml(slotIcon[slot])}</span><small>${escapeHtml(slot)}</small></button>`;
+        }).join('')}</div>
+          <div class="inventory-character" style="--hero-color:${escapeHtml(activeHero.color)}"><div class="character-art">${avatarContent(activeHero)}</div><div class="worn-pins">${worn.map((item) => `<i title="${escapeHtml(item.name)}">${rewardArt(item)}</i>`).join('')}</div><strong>${escapeHtml(activeHero.name)}</strong></div>
+        </div>
+        <div class="items-panel"><div class="inventory-label">ПРЕДМЕТЫ</div><div class="inventory-grid">${owned.map((item) => `<button class="inventory-item ${state.equipped.includes(item.id) ? 'is-equipped' : ''}" data-action="wear" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.name)}, ${escapeHtml(item.slot)}${state.equipped.includes(item.id) ? ', надето' : ''}" aria-pressed="${state.equipped.includes(item.id)}"><span>${rewardArt(item)}</span>${state.equipped.includes(item.id) ? '<i>✓</i>' : ''}</button>`).join('')}${Array.from({ length: Math.max(0, 27 - owned.length) }, () => '<span class="inventory-empty" aria-hidden="true"></span>').join('')}</div></div>
+      </div>
+      <div class="hotbar-label">БЫСТРЫЙ ДОСТУП</div><div class="hotbar">${Array.from({ length: 9 }, (_, index) => {
+        const item = worn[index] || owned[index];
+        return `<div class="hotbar-slot ${item && state.equipped.includes(item.id) ? 'is-equipped' : ''}">${item ? rewardArt(item) : ''}</div>`;
+      }).join('')}</div>
+    </section>
+    ${owned.length ? '' : `<div class="empty-collection"><span>🧺</span><h2>Пока пусто</h2><p>Первые находки появятся после десяти слов на зелёных холмах.</p><button class="button button-primary" data-action="open-map">На карту приключений <span>→</span></button></div>`}
   </section>`;
+}
+
+function advanceAfterCorrect() {
+  if (state.screen !== 'play' || state.feedback !== 'correct') return;
+  if (state.currentStep + 1 >= currentLevel().steps.length) {
+    finishLevel();
+    return;
+  }
+  state.currentStep += 1;
+  state.feedback = null;
+  state.hintVisible = Boolean(currentLevel().hintsOnStart);
+  persist();
+  render();
 }
 
 function announce(message) {
@@ -199,12 +260,15 @@ function announce(message) {
 }
 
 function startLevel(index) {
-  if (index > state.unlockedLevel || !levels[index]) return;
+  if (!levels[index]) return;
+  if (levels[index].secret) {
+    if (!state.completed.includes(levels[index].unlockAfter)) return;
+  } else if (index > state.unlockedLevel) return;
   const isCurrentLevel = index === state.currentLevel;
   state.currentLevel = index;
   state.currentStep = isCurrentLevel ? Math.min(state.currentStep, levels[index].steps.length - 1) : 0;
   state.feedback = null;
-  state.hintVisible = false;
+  state.hintVisible = Boolean(levels[index].hintsOnStart);
   state.screen = 'play';
   persist(); render();
 }
@@ -212,8 +276,10 @@ function startLevel(index) {
 function finishLevel() {
   const level = currentLevel();
   if (!state.completed.includes(level.id)) state.completed.push(level.id);
-  state.unlockedLevel = Math.min(levels.length - 1, Math.max(state.unlockedLevel, state.currentLevel + 1));
-  if (!state.rewards.includes(level.rewardId)) state.rewards.push(level.rewardId);
+  if (!level.secret) state.unlockedLevel = Math.min(levels.length - 1, Math.max(state.unlockedLevel, state.currentLevel + 1));
+  for (const rewardId of (level.rewardIds || [level.rewardId])) {
+    if (rewardId && !state.rewards.includes(rewardId)) state.rewards.push(rewardId);
+  }
   state.screen = 'complete';
   state.feedback = null;
   persist(); render();
@@ -245,23 +311,24 @@ app.addEventListener('click', (event) => {
   else if (action === 'answer') {
     if (state.feedback) return;
     state.feedback = id === currentStep().wordId ? 'correct' : 'wrong';
-    state.hintVisible = false;
+    state.hintVisible = state.feedback === 'wrong' && Boolean(currentLevel().hintsOnStart);
     render();
+    if (state.feedback === 'correct') window.setTimeout(advanceAfterCorrect, 500);
   } else if (action === 'retry') {
-    state.feedback = null; state.hintVisible = false; render();
+    state.feedback = null; state.hintVisible = Boolean(currentLevel().hintsOnStart); render();
   } else if (action === 'show-hint' || action === 'reveal-hint') {
     state.hintVisible = true;
     if (action === 'reveal-hint') state.feedback = null;
     render();
   } else if (action === 'speak') speak(text);
-  else if (action === 'next-step') {
-    if (state.currentStep + 1 >= currentLevel().steps.length) finishLevel();
-    else { state.currentStep += 1; state.feedback = null; state.hintVisible = false; persist(); render(); }
-  } else if (action === 'collection') { state.screen = 'collection'; render(); }
+  else if (action === 'collection') { state.screen = 'collection'; render(); }
   else if (action === 'wear') {
     const item = rewardById.get(id);
     if (state.equipped.includes(id)) state.equipped = state.equipped.filter((equippedId) => equippedId !== id);
     else state.equipped = [...state.equipped.filter((equippedId) => rewardById.get(equippedId)?.slot !== item.slot), id];
+    persist(); render();
+  } else if (action === 'unequip-slot') {
+    state.equipped = state.equipped.filter((equippedId) => rewardById.get(equippedId)?.slot !== button.dataset.slot);
     persist(); render();
   }
 });
